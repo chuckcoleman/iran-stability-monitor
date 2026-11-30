@@ -8681,6 +8681,1449 @@
         }
       },
       "what_changed": "Compared with November 15, November 17 US-Iran fire was reported near Qeshm with conflicting military effects; November 20 US Treasury designated Iranian oil trustees; November 21 Bahrain reported Iranian attacks on a civilian industrial facility, UKMTO reported uncertain-identity tanker incidents near Khasab, and Iranian officials described Qatar mediation. All claims retain source-chain and denominator limits."
+    },
+    {
+      "absence_indicators": [
+        {
+          "coverage": "Medium",
+          "label": "Security-force defections",
+          "status": "unknown",
+          "text": "No independently verified consequential national security-force defections. As of the November 29 assessment cutoff, evidence cannot establish occurrence or nonoccurrence; do not count absence as a stabilizer."
+        },
+        {
+          "coverage": "Low",
+          "label": "Nationwide bazaar shutdown",
+          "status": "unknown",
+          "text": "No nationwide market closure denominator; sectoral truckers’ reporting and mixed bazaar footage do not establish a nationwide shutdown. As of the November 29 assessment cutoff, evidence cannot establish occurrence or nonoccurrence; do not count absence as a stabilizer."
+        },
+        {
+          "coverage": "Low",
+          "label": "Priority military/security fuel failure",
+          "status": "unknown",
+          "text": "No verified nationwide priority military/security fuel failure. As of the November 29 assessment cutoff, evidence cannot establish occurrence or nonoccurrence; do not count absence as a stabilizer."
+        },
+        {
+          "coverage": "Medium",
+          "label": "Economy-wide high-frequency wage indexation",
+          "status": "unknown",
+          "text": "No observed generalized high-frequency automatic wage repricing. As of the November 29 assessment cutoff, evidence cannot establish occurrence or nonoccurrence; do not count absence as a stabilizer."
+        },
+        {
+          "coverage": "Low",
+          "label": "Systemically important Chinese-bank cutoff",
+          "status": "unknown",
+          "text": "No current primary record of a systemic Chinese-bank cutoff. As of the November 29 assessment cutoff, evidence cannot establish occurrence or nonoccurrence; do not count absence as a stabilizer."
+        }
+      ],
+      "assessment_evidence_cutoff": "2026-11-30T02:26:35.470161+00:00",
+      "binary_political": [
+        {
+          "created_date": "2026-11-29",
+          "event_id": "regime_end_12m",
+          "label": "Regime-ending transition (Protocol v1 scored binary)",
+          "p": 16,
+          "scored": true
+        }
+      ],
+      "chains": [
+        {
+          "confirmed": 1,
+          "current": 1,
+          "level": "warning",
+          "name": "FX / fiscal",
+          "note": "Reported FX constraints and attributed CPI support contextual pressure, not a consistent 30-day parallel-rate change, independently verified arrears or monetization. Historical stages retained; no new observed threshold.",
+          "pathway_note": "Diagnostic pathway, not a required causal sequence: stages may be skipped, reversed or reached through another mechanism.",
+          "stage": 2,
+          "steps": [
+            "Depreciation",
+            "Intervention strain",
+            "Currency substitution",
+            "Rapid repricing/indexation",
+            "Fiscal monetization"
+          ]
+        },
+        {
+          "confirmed": 2,
+          "current": 2,
+          "level": "critical",
+          "name": "Energy / real economy",
+          "note": "Reported tanker incident and attributed sectoral trucker protest are not nationwide industrial disruption or essential-goods or priority-allocation failure. Historical stages retained; no new observed transition.",
+          "pathway_note": "Diagnostic pathway, not a required causal sequence: stages may be skipped, reversed or reached through another mechanism.",
+          "stage": 3,
+          "steps": [
+            "Rationing",
+            "Industrial/freight disruption",
+            "Essential-goods shortages",
+            "State arrears",
+            "Priority-allocation failure"
+          ]
+        },
+        {
+          "confirmed": 1,
+          "current": 1,
+          "level": "watch",
+          "name": "Regime / coercion",
+          "note": "Reported union strike extent is sectoral and attributed. No verified national coordinated protest, elite fracture, command refusal or defection. Historical stages retained; no new observed transition.",
+          "pathway_note": "Diagnostic pathway, not a required causal sequence: stages may be skipped, reversed or reached through another mechanism.",
+          "stage": 1,
+          "steps": [
+            "Economic protest",
+            "Coordinated national protest",
+            "Elite fracture",
+            "Coercive refusal",
+            "Defections"
+          ]
+        }
+      ],
+      "conditions": {
+        "coercion": "No current independently verified national security-unit defection, command refusal or pay failure. The truckers’ reported strike is not a command-cohesion indicator; coverage remains low.",
+        "elite": "No verified national rival governing authority or constitutional-institutional transition. Attributed sectoral protest and sanctions do not establish elite fracture or its absence.",
+        "energy": "Reported maritime incident and US financial-network sanctions add delivery and receipts risk; actual oil delivery volumes, Chinese oil-credit settlement terms, nationwide fuel and electricity denominators remain unverified.",
+        "hormuz": "Historical severe restrictions and limited managed traffic remain contextual. MSCIO reported one November 25 tanker incident of unidentified causation. No independently verified aggregate incident count, mine attribution, new traffic denominator or full reopening."
+      },
+      "corrections": [],
+      "date": "2026-11-29",
+      "evidence": [
+        {
+          "affects": [
+            "Sustained major regional escalation",
+            "Houthi support diagnostic"
+          ],
+          "category": "Yemen / regional escalation",
+          "date": "2026-10-11",
+          "direction": "raises",
+          "event_date": "2026-10-10",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-01",
+          "impact_magnitude": "major",
+          "observation": "Riyadh airport strike killed 12 and injured more than 300; Houthi statements warned further Saudi air traffic targets, with Saudi retaliation expected.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/yemens-houthis-renew-warning-over-saudi-airports-after-deadly-riyadh-attack-2026-10-11/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-11T10:23:00+00:00",
+          "source_title": "Yemen’s Houthis renew warning over Saudi airports after deadly Riyadh attack"
+        },
+        {
+          "affects": [
+            "Sustained major regional escalation",
+            "External-payments crisis"
+          ],
+          "category": "Military / shipping",
+          "date": "2026-10-11",
+          "direction": "raises",
+          "event_date": "2026-10-10",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-02",
+          "impact_magnitude": "moderate",
+          "observation": "US CENTCOM reported disabling a cargo ship by precision strike during Iran blockade enforcement.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/us-military-says-it-disabled-cargo-vessel-trying-run-iran-blockade-2026-10-11/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-11T01:35:00+00:00",
+          "source_title": "US military says it disabled cargo vessel trying to run Iran blockade"
+        },
+        {
+          "affects": [
+            "External-payments crisis",
+            "Iran–China oil-credit haircut"
+          ],
+          "category": "Sanctions / oil exports",
+          "date": "2026-10-08",
+          "direction": "raises",
+          "event_date": "2026-10-08",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-03",
+          "impact_magnitude": "moderate",
+          "observation": "US Treasury targeted 17 tankers; an independent analyst judged direct effect muted because deliveries of oil already afloat were largely completed.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/us-imposes-fresh-iran-related-sanctions-2026-10-08/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-08T16:58:00+00:00",
+          "source_title": "US imposes fresh sanctions on Iran’s shadow fleet"
+        },
+        {
+          "affects": [
+            "Sustained major regional escalation",
+            "Regime-ending transition"
+          ],
+          "category": "Diplomatic offset",
+          "date": "2026-10-08",
+          "direction": "lowers",
+          "event_date": "2026-10-08",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-04",
+          "impact_magnitude": "moderate",
+          "observation": "US president publicly described discussions with Iran as productive and stated no new US attack before November 3.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/us-imposes-fresh-iran-related-sanctions-2026-10-08/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-08T16:58:00+00:00",
+          "source_title": "US imposes fresh sanctions on Iran’s shadow fleet"
+        },
+        {
+          "affects": [
+            "Sustained major regional escalation",
+            "External-payments crisis"
+          ],
+          "category": "Maritime / Hormuz",
+          "date": "2026-10-08",
+          "direction": "raises",
+          "event_date": "2026-10-08",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-05",
+          "impact_magnitude": "moderate",
+          "observation": "Iran threatened routes outside its authorization as ship attacks reached high levels, discouraging vessel transit.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/asia-pacific/attack-risks-rise-tankers-iran-vows-block-more-hormuz-routes-2026-10-08/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-08T13:17:00+00:00",
+          "source_title": "Attack risks rise for tankers as Iran vows to block more Hormuz routes"
+        },
+        {
+          "affects": [
+            "Regime-ending transition",
+            "External-payments crisis"
+          ],
+          "category": "Fiscal / elite",
+          "date": "2026-10-05",
+          "direction": "raises",
+          "event_date": "2026-10-04",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-06",
+          "impact_magnitude": "moderate",
+          "observation": "The oil minister resigned amid questions about repayment of export receipts, amid severe economic pressure; reasons given officially were personal.",
+          "publisher": "The Guardian",
+          "reliability": "Medium-high",
+          "source": "https://www.theguardian.com/world/2026/oct/05/iran-oil-minister-resigns-economic-crisis",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-05T14:16:00+00:00",
+          "source_title": "Iran’s oil minister resigns as country’s economic crisis worsens"
+        },
+        {
+          "affects": [
+            "Sustained major regional escalation"
+          ],
+          "category": "Saudi retaliation / regional risk",
+          "date": "2026-10-11",
+          "direction": "raises",
+          "event_date": "2026-10-10",
+          "evidence_status": "carried_forward",
+          "id": "E-20261011-07",
+          "impact_magnitude": "moderate",
+          "observation": "Saudi coalition vowed decisive response; US involvement was being weighed but not yet reported as underway.",
+          "publisher": "Washington Post",
+          "reliability": "High",
+          "source": "https://www.washingtonpost.com/world/2026/10/11/saudi-arabia-vows-retaliation-against-houthis-after-riyadh-airport-strike/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-11T12:19:00+00:00",
+          "source_title": "Saudi Arabia vows major response after Houthi strike on airport kills 12, injures 309"
+        },
+        {
+          "affects": [
+            "Sustained major regional escalation",
+            "External-payments crisis",
+            "Iran–China oil-credit haircut"
+          ],
+          "category": "Maritime",
+          "date": "2026-09-30",
+          "direction": "lowers",
+          "event_date": "2026-09-30",
+          "evidence_status": "carried_forward",
+          "id": "E-20261004-04",
+          "impact_magnitude": "moderate",
+          "observation": "September LNG Hormuz transits reached their highest monthly level since the war began, still well below pre-war normal.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/business/energy/september-lng-shipments-through-hormuz-hit-highest-since-start-us-iran-war-2026-10-02/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-10-02T07:47:00+00:00",
+          "source_title": "September LNG shipments through Hormuz hit highest since start of US-Iran war"
+        },
+        {
+          "affects": [
+            "External-payments crisis",
+            "Food / medicine warning"
+          ],
+          "category": "Food / medicine",
+          "date": "2026-09-30",
+          "direction": "raises",
+          "event_date": "2026-09-30",
+          "evidence_status": "carried_forward",
+          "id": "E-20261004-05",
+          "impact_magnitude": "moderate",
+          "observation": "AP reported sharply higher medicine prices and pharmacy shortages amid import, blockade and payment friction.",
+          "publisher": "Associated Press",
+          "reliability": "High",
+          "source": "https://apnews.com/article/iran-war-blockade-medicine-pharmaceutical-prices-a66f60e950ec47b518a9a8856683ee75",
+          "source_publication_status": "unknown precise time",
+          "source_publication_time": null,
+          "source_title": "Iranians face soaring prices for medicine as the US blockade and sanctions hit hard"
+        },
+        {
+          "affects": [
+            "External-payments crisis",
+            "Iran–China oil-credit haircut"
+          ],
+          "category": "China / external support",
+          "date": "2026-09-10",
+          "direction": "ambiguous",
+          "event_date": "2026-09-10",
+          "evidence_status": "carried_forward",
+          "id": "E-20261004-06",
+          "impact_magnitude": "moderate",
+          "observation": "Reuters documented a China-based oil-credit mechanism but reported blockade constraints on Iranian crude transit to China.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/asia-pacific/how-billion-dollar-sanctions-dodge-kept-chinese-goods-flowing-iran-2026-09-10/",
+          "source_publication_status": "known",
+          "source_publication_time": "2026-09-10T06:05:01+00:00",
+          "source_title": "How a billion-dollar sanctions dodge kept Chinese goods flowing to Iran"
+        },
+        {
+          "affects": [
+            "Currency crisis",
+            "Hanke diagnostic"
+          ],
+          "category": "Inflation diagnostic",
+          "date": "2026-10-04",
+          "direction": "ambiguous",
+          "event_date": "2026-10-04",
+          "evidence_status": "carried_forward",
+          "id": "E-20261004-07",
+          "impact_magnitude": "minor",
+          "observation": "Latest recoverable Hanke estimate was 79.1% annual inflation; precise original publication time was unavailable.",
+          "publisher": "Steve Hanke repost on Binance Square",
+          "reliability": "Medium",
+          "source": "https://www.binance.com/en/square/post/293977348485185",
+          "source_publication_status": "unknown precise time",
+          "source_publication_time": null,
+          "source_title": "Today, I measure Iran's annual inflation at a crushing 79.1%"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d",
+            "houthi_support_12m"
+          ],
+          "category": "Economic / institutional",
+          "date": "2026-10-15",
+          "direction": "raises",
+          "event_date": "2026-10-15",
+          "evidence_status": "carried_forward",
+          "id": "E-20261018-01",
+          "impact_magnitude": "moderate",
+          "observation": "Reuters reported continued Houthi infrastructure attacks and competing Iran/Houthi versus Saudi explanations; Houthi spokesperson denied acting on Iranian instructions.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/how-houthis-are-helping-iran-turn-saudi-arabia-into-pressure-point-2026-10-15/",
+          "source_publication_status": "known from publisher timestamp",
+          "source_publication_time": "2026-10-15T13:24:00+00:00",
+          "source_title": "How the Houthis are helping Iran turn Saudi Arabia into a pressure point"
+        },
+        {
+          "affects": [
+            "external_payments_crisis_12m",
+            "china_oil_credit_haircut"
+          ],
+          "category": "Economic / institutional",
+          "date": "2026-10-16",
+          "direction": "ambiguous",
+          "event_date": "2026-10-16",
+          "evidence_status": "carried_forward",
+          "id": "E-20261018-02",
+          "impact_magnitude": "moderate",
+          "observation": "Maritime tracking identified limited Iranian LPG and jet fuel movements despite US blockade; US officials cautioned apparent passages can have alternative explanations and tracking may be spoofed.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/business/energy/iran-ships-some-lpg-jet-fuel-despite-us-blockade-data-shows-2026-10-16/",
+          "source_publication_status": "known from publisher timestamp",
+          "source_publication_time": "2026-10-16T10:45:00+00:00",
+          "source_title": "Iran ships some LPG, jet fuel despite US blockade, data shows"
+        },
+        {
+          "affects": [
+            "regime_end_12m",
+            "regional_escalation_90d"
+          ],
+          "category": "Economic / institutional",
+          "date": "2026-10-18",
+          "direction": "ambiguous",
+          "event_date": "2026-10-18",
+          "evidence_status": "carried_forward",
+          "id": "E-20261018-03",
+          "impact_magnitude": "moderate",
+          "observation": "Parliament confirmed a defense minister after an interim tenure; the appointment demonstrates operating institutions but does not establish military effectiveness or broad institutional cohesion.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/irans-parliament-approves-mehrdad-akhlaqi-minister-defence-state-media-2026-10-18/",
+          "source_publication_status": "known from publisher timestamp",
+          "source_publication_time": "2026-10-18T08:23:00+00:00",
+          "source_title": "Iran's parliament approves Mehrdad Akhlaqi as minister of defence"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Economic / institutional",
+          "date": "2026-10-18",
+          "direction": "raises",
+          "event_date": "2026-10-18",
+          "evidence_status": "carried_forward",
+          "id": "E-20261018-04",
+          "impact_magnitude": "moderate",
+          "observation": "Egyptian presidency offered defense support to Saudi Arabia and sought legislative authorization, while diplomatic efforts continued; no Egyptian deployment was confirmed.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/egypt-says-ready-give-saudi-arabia-necessary-support-amid-houthi-conflict-2026-10-18/",
+          "source_publication_status": "known from publisher timestamp",
+          "source_publication_time": "2026-10-18T10:17:00+00:00",
+          "source_title": "Egypt says ready to give Saudi Arabia necessary support amid Houthi conflict"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d",
+            "external_payments_crisis_12m"
+          ],
+          "category": "Economic / institutional",
+          "date": "2026-10-18",
+          "direction": "lowers",
+          "event_date": "2026-10-18",
+          "evidence_status": "carried_forward",
+          "id": "E-20261018-05",
+          "impact_magnitude": "moderate",
+          "observation": "Iran reiterated conditional six-to-seven-day reopening offer while reporting stalled talks; reopening and sanction relief were not announced as agreed.",
+          "publisher": "Reuters",
+          "reliability": "High",
+          "source": "https://www.reuters.com/world/middle-east/iran-urges-us-accept-proposal-reopen-strait-hormuz-2026-10-18/",
+          "source_publication_status": "known from publisher timestamp",
+          "source_publication_time": "2026-10-18T10:29:00+00:00",
+          "source_title": "Iran urges US to accept proposal to reopen Strait of Hormuz"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Maritime / regional economic security",
+          "date": "2026-10-25",
+          "direction": "raises",
+          "event_date": "2026-10-22",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261025-01",
+          "impact_magnitude": "moderate",
+          "observation": "The IMO listed 120 highlighted confirmed maritime incidents in the Strait of Hormuz and wider Middle East cumulatively as of October 22, not 120 in October alone.",
+          "publisher": "International Maritime Organization",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.imo.org/en/mediacentre/hottopics/pages/middle-east-highlighted-incidents.aspx?ftag=YHF4eb9d17",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Middle East - Highlighted (Confirmed) incidents"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d",
+            "external_payments_crisis_12m"
+          ],
+          "category": "Maritime / regional economic security",
+          "date": "2026-10-25",
+          "direction": "ambiguous",
+          "event_date": "2026-10-11",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "unverified",
+          "id": "E-20261025-02",
+          "impact_magnitude": "moderate",
+          "observation": "Lloyd’s List counted 104 non-Iranian-linked transits through Hormuz in October 5–11 versus 126 in September 28–October 4, a 17% weekly decline, although this cohort remained 31% above the August weekly average.",
+          "publisher": "Lloyd's List Intelligence",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.lloydslistintelligence.com/resources/blog/strait-of-hormuz-brief-22-october-2026",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Strait of Hormuz Brief: 22 October, 2026"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Maritime / Strait of Hormuz",
+          "date": "2026-11-01",
+          "direction": "raises",
+          "event_date": "2026-10-29",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261101-01",
+          "impact_magnitude": "moderate",
+          "observation": "MSCIO alert 158/26 records receiving a report that an outbound tanker was struck by an unknown projectile at approximately 16:00 UTC October 29, without reported crew injuries or environmental damage. Attribution and vessel identity are unverified.",
+          "publisher": "Maritime Security Centre – Indian Ocean",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://mscio.eu/alerts/194",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Alert 158/26 – Attack"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Maritime / Strait of Hormuz",
+          "date": "2026-11-01",
+          "direction": "raises",
+          "event_date": "2026-10-29",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261101-02",
+          "impact_magnitude": "moderate",
+          "observation": "MSCIO alert 159/26 records a report of a small boat attaching explosive devices to a tanker at 22:12 UTC October 29; the fire was reportedly extinguished and voyage resumed. Perpetrator and unique vessel identity are unverified.",
+          "publisher": "Maritime Security Centre – Indian Ocean",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://mscio.eu/alerts/195",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Alert 159/26 – Attack"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Diplomacy / regional mediation",
+          "date": "2026-11-01",
+          "direction": "lowers",
+          "event_date": "2026-10-27",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261101-03",
+          "impact_magnitude": "minor",
+          "observation": "Qatar’s October 27 original official statement described mediation as moving positively toward reducing tensions, while making no claim that a mutually implemented ceasefire or accepted navigation agreement existed.",
+          "publisher": "Qatar Ministry of Foreign Affairs",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://mofa.gov.qa/en/qatar/latest-articles/latest-news/details/2026/10/27/qatar-calls-for-new-regional-security-framework-based-on-state-sovereignty-respect",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Qatar Calls for New Regional Security Framework"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Yemen / humanitarian coercion",
+          "date": "2026-11-01",
+          "direction": "ambiguous",
+          "event_date": "2026-10-31",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "unverified",
+          "id": "E-20261101-04",
+          "impact_magnitude": "minor",
+          "observation": "The UN Secretary-General’s spokesman condemned the death of OHCHR colleague Mohammad el Shami while held by Houthi de facto authorities, while explicitly saying circumstances remain unclear. This does not establish current Iranian arms resupply.",
+          "publisher": "United Nations in Yemen",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://yemen.un.org/en/325563-statement-attributable-spokesperson-secretary-general-death-ohchr-staff-member-detention",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Statement on death of OHCHR staff member in detention"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Maritime / Arabian Gulf",
+          "date": "2026-11-08",
+          "direction": "raises",
+          "event_date": "2026-11-04",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261108-01",
+          "impact_magnitude": "minor",
+          "observation": "MSCIO issued a November 5 alert recording a received report that a tanker 50 nautical miles north of Madinat ash Shamal was reportedly struck by two unidentified projectiles on November 4. The alert did not know crew status, damage, or perpetrator.",
+          "publisher": "Maritime Security Centre – Indian Ocean",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://mscio.eu/alerts/206",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "MSCIO Alert 170/26 – Attack"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Diplomacy / navigation",
+          "date": "2026-11-08",
+          "direction": "lowers",
+          "event_date": "2026-11-05",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261108-02",
+          "impact_magnitude": "minor",
+          "observation": "Oman’s Foreign Ministry published a November 5 account of ministerial discussions with Iran about arrangements for potentially resuming safe navigation through Hormuz. The call is not an implemented reopening.",
+          "publisher": "Oman Ministry of Foreign Affairs",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.fm.gov.om/en/64014/",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Minister in phone call with Iranian counterpart"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Diplomacy / mediation",
+          "date": "2026-11-08",
+          "direction": "lowers",
+          "event_date": "2026-11-03",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261108-03",
+          "impact_magnitude": "minor",
+          "observation": "Qatar’s Foreign Ministry published a November 3 briefing that mediators exchanged proposals and a Qatari delegation met counterparts in Tehran for about three hours, while expressly saying no specific breakthrough had occurred.",
+          "publisher": "Qatar Ministry of Foreign Affairs",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://mofa.gov.qa/en/qatar/latest-articles/latest-news/details/2026/11/03/advisor-to-prime-minister--official-spokesperson-for-ministry-of-foreign-affairs--qatar-continues-its-efforts-to-bridge-gap-between-washington--tehran",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "Qatar Continues Its Efforts to Bridge Gap between Washington, Tehran"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Maritime / Gulf of Oman",
+          "date": "2026-11-08",
+          "direction": "raises",
+          "event_date": "2026-11-07",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261108-04",
+          "impact_magnitude": "moderate",
+          "observation": "The Maritime Executive reported November 7 that CENTCOM asserted U.S. forces disabled the St. Kitts-flagged M/V Huda after repeated warnings. This is an attributed claim rather than independent physical verification of crew safety, legality or vessel damage.",
+          "publisher": "The Maritime Executive",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://maritime-executive.com/article/us-forces-disable-first-cargo-ship-in-a-month-sailing-from-iranian-port",
+          "source_publication_status": "date_only_not_independently_authenticated",
+          "source_title": "US Forces Disable First Cargo Ship in a Month Sailing from Iranian Port"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Military / Bahrain",
+          "date": "2026-11-15",
+          "direction": "raises",
+          "event_date": "2026-11-13",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261115-REU13-ATTR",
+          "impact_magnitude": "minor",
+          "observation": "Reuters dated 13 November reports the US military denied Iran's claimed radar strike and said it intercepted two drones without damage. This records opposed statements, not a verified absence or presence of damage.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/irans-guards-say-they-targeted-us-early-warning-radar-bahrain-2026-11-13/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "US denies Iran's claim it attacked radar in Bahrain"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Diplomacy / military restraint",
+          "date": "2026-11-15",
+          "direction": "lowers",
+          "event_date": "2026-11-14",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261115-REU14-RESTRAINT",
+          "impact_magnitude": "minor",
+          "observation": "Reuters dated 14 November reports advisers heard a possibility of postponing new strikes; Saudi and Turkish leaders urged restraint. No ceasefire was signed or implemented.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/trump-tells-advisers-he-may-hold-off-iran-attacks-barring-new-provocations-2026-11-14/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "Trump tells advisers he may hold off on Iran attacks"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Military / Bahrain",
+          "date": "2026-11-15",
+          "direction": "raises",
+          "event_date": "2026-11-15",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261115-REU15-ATTR",
+          "impact_magnitude": "moderate",
+          "observation": "Reuters dated 15 November reports Bahrain said it intercepted Iranian aerial attacks. The IRGC said it targeted a US radar site, with damage unconfirmed; no qualifying 72-hour escalation was established.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/bahrains-interior-ministry-issues-alerts-potential-threats-2026-11-15/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "Bahrain intercepts Iranian aerial attacks"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Military / Saudi / Houthis",
+          "date": "2026-11-15",
+          "direction": "raises",
+          "event_date": "2026-11-15",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261115-REUTERS-HOUTHIS",
+          "impact_magnitude": "minor",
+          "observation": "Reuters dated 15 November reports the Saudi-led coalition said it intercepted Houthi missiles and drones; the account does not authenticate Iranian material support or duplicate-incident totals.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/saudi-led-coalition-intercepts-missiles-towards-riyadh-drones-eastern-province-2026-11-15/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "Saudi-led coalition says missiles and drones intercepted"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Military / Oman and Gulf",
+          "date": "2026-11-22",
+          "direction": "raises",
+          "event_date": "2026-11-17",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261122-REU17-EXCHANGE",
+          "impact_magnitude": "moderate",
+          "observation": "Reuters reported that US aircraft struck an Iranian missile-launch site on Qeshm on November 17 after an Iranian claim of striking a Bahrain radar system; US and Iranian officials disagreed on effects. The report establishes attributed accounts of exchanges, not verified target damage or fulfillment of the 72-hour Protocol v1 threshold.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/oman-iran-foreign-ministers-discuss-safeguarding-maritime-corridors-2026-11-17/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "US, Iran exchange fire despite talks with mediators | Reuters"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Military / Bahrain",
+          "date": "2026-11-22",
+          "direction": "raises",
+          "event_date": "2026-11-21",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261122-REU21-BAHRAIN",
+          "impact_magnitude": "moderate",
+          "observation": "Reuters original reporting says Bahrain attributed a fire at a civilian industrial facility and two injuries on November 21 to an Iranian attack, and separately reported Iranian Revolutionary Guard claims of targeting US bases. The identity of military targets and actual damage are not independently verified.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/bahrain-warns-residents-potential-threat-iran-conflict-persists-2026-11-21/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "Bahrain says Iran strikes industrial facility as air defences intercept attacks | Reuters"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d",
+            "external_payments_crisis_12m"
+          ],
+          "category": "Maritime / Strait of Hormuz",
+          "date": "2026-11-22",
+          "direction": "raises",
+          "event_date": "2026-11-21",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261122-REU21-KHASAB",
+          "impact_magnitude": "minor",
+          "observation": "Reuters relayed two UKMTO reports on November 21 of projectiles striking tankers near Khasab, but explicitly said it was unclear whether the two alerts concern the same vessel. An Iranian navy claim of a separate mine incident was not independently verified or matched. No distinct-vessel or confirmed-incident count is asserted.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/business/energy/tanker-hit-by-unknown-projectile-near-omans-khasab-ukmto-says-2026-11-21/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "UK maritime agency reports two tanker incidents near Oman; Iran says vessel hit mine east of Hormuz | Reuters"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Diplomacy / Qatar mediation",
+          "date": "2026-11-22",
+          "direction": "lowers",
+          "event_date": "2026-11-20",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261122-REU21-QATAR",
+          "impact_magnitude": "minor",
+          "observation": "Reuters reported on November 21 that an Iranian deputy foreign minister said a Qatari delegation had visited Tehran Friday and contacts with mediators continued. This documents an attributed diplomatic contact, not a ceasefire, accepted agreement or implemented de-escalation.",
+          "publisher": "Reuters",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.reuters.com/world/middle-east/qatari-delegation-visits-tehran-talks-iranian-official-says-2026-11-21/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "Qatari delegation visits Tehran for talks, Iranian official says | Reuters"
+        },
+        {
+          "affects": [
+            "external_payments_crisis_12m",
+            "regime_end_12m"
+          ],
+          "category": "Sanctions / Oil revenue",
+          "date": "2026-11-22",
+          "direction": "raises",
+          "event_date": "2026-11-20",
+          "evidence_status": "carried_forward",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261122-TREASURY20-OIL",
+          "impact_magnitude": "minor",
+          "observation": "The U.S. Treasury issued a dated November 20 press release designating Iranian oil-trustee networks under stated Executive Order authorities. The official action is directly documented; claimed recovery failures and the economic effect on Iran are unverified policy assertions, not measured losses in export receipts.",
+          "publisher": "U.S. Department of the Treasury",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://home.treasury.gov/news/press-releases/sb0697",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_title": "Operation Economic Outcast Targets Corrupt Regime Insiders Exploiting Iran’s Oil Sector for Personal Gain | U.S. Department of the Treasury"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d",
+            "external_payments_crisis_12m"
+          ],
+          "category": "Military / maritime",
+          "date": "2026-11-29",
+          "direction": "raises",
+          "event_date": "2026-11-25",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261129-MSCIO25",
+          "impact_magnitude": "minor",
+          "observation": "MSCIO published alert 195/26 reporting an outbound tanker struck by an unknown projectile on November 25; it reported the crew accounted for and no environmental impact at that stage. This is a report of one incident, not confirmed causation, an independently deduplicated aggregate or the 72-hour major-interstate-strikes threshold.",
+          "publisher": "MSCIO",
+          "reliability": "Medium",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.mscio.eu/alerts/234",
+          "source_publication_status": "publisher_reported_date_only_not_first_publication_authenticated",
+          "source_title": "MSCIO alert 195/26, November 26, 2026"
+        },
+        {
+          "affects": [
+            "regime_end_12m"
+          ],
+          "category": "Social / protest",
+          "date": "2026-11-29",
+          "direction": "raises",
+          "event_date": "2026-11-29",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261129-TRUCK29",
+          "impact_magnitude": "minor",
+          "observation": "Iran International reported that the truck drivers’ union claimed its strike had reached at least 30 cities on its eighth day, citing the union’s own list. The original Persian text attributes the figure to the union; independent participation, freight-volume impact and national security/elite rupture are not established.",
+          "publisher": "Iran International",
+          "reliability": "Low",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.iranintl.com/202611291566",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_publication_time": "2026-11-29T11:11:00Z",
+          "source_title": "اعتصاب سراسری کامیون‌داران در هشتمین روز با پیوستن ۸ شهر دیگر به ۳۰ شهر گسترش یافت"
+        },
+        {
+          "affects": [
+            "external_payments_crisis_12m",
+            "currency_crisis_12m"
+          ],
+          "category": "Banking / payments",
+          "date": "2026-11-29",
+          "direction": "raises",
+          "event_date": "2026-11-23",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261129-TREASURY23",
+          "impact_magnitude": "moderate",
+          "observation": "On November 23 Treasury announced sanctions on more than two dozen Iranian exchange houses, front companies and personnel. The designation is an official action; neither its claimed effects on trade nor actual lost foreign-exchange receipts are independently measured.",
+          "publisher": "U.S. Department of the Treasury",
+          "reliability": "Medium-high",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://home.treasury.gov/news/press-releases/sb0699/",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_publication_time": "2026-11-23T18:00:00Z",
+          "source_title": "Operation Economic Outcast Disrupts Iran’s Global Shadow Banking Networks"
+        },
+        {
+          "affects": [
+            "currency_crisis_12m"
+          ],
+          "category": "Food / medicine and inflation",
+          "date": "2026-11-29",
+          "direction": "raises",
+          "event_date": "2026-11-29",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261129-CPI29",
+          "impact_magnitude": "minor",
+          "observation": "Iran International reported central-bank urban inflation figures through November 21, distinguishing 74.5% annual-average, 85.8% year-on-year and 4.6% monthly inflation. The report attributes these to IRNA; the primary data/method were not independently retrieved. This is not Hanke’s currency-based estimate or the Protocol v1 parallel-rate threshold.",
+          "publisher": "Iran International",
+          "reliability": "Low",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.iranintl.com/en/202611290404",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_publication_time": "2026-11-29T14:01:30.590Z",
+          "source_title": "Iran’s urban inflation hits 74.5%, goods prices more than double"
+        },
+        {
+          "affects": [
+            "currency_crisis_12m"
+          ],
+          "category": "Monetary / FX",
+          "date": "2026-11-29",
+          "direction": "ambiguous",
+          "event_date": "2026-11-29",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "unverified",
+          "id": "E-20261129-HANKE29",
+          "impact_magnitude": "minor",
+          "observation": "Hanke’s November 29 author post states a 173% annual inflation estimate. The actual post body, not just title or metadata, is captured. The post does not specify the averaging interval or an observed monthly rate, and the estimate is not independent verification of inflation or a 30-day parallel-rial change.",
+          "publisher": "Steve Hanke",
+          "reliability": "Low",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://x.com/steve_hanke/status/2126965640187556095",
+          "source_publication_status": "publisher_reported_date_only_not_first_publication_authenticated",
+          "source_title": "Steve Hanke author post, November 29, 2026"
+        },
+        {
+          "affects": [
+            "regional_escalation_90d"
+          ],
+          "category": "Diplomacy",
+          "date": "2026-11-29",
+          "direction": "lowers",
+          "event_date": "2026-11-24",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261129-QATAR24",
+          "impact_magnitude": "minor",
+          "observation": "Euronews reported Qatar’s foreign ministry spokesperson saying both sides were engaged in mediation on November 24. The same article describes a diplomatic dispute with Iran and warns escalation could undermine the talks; it does not establish an agreement, actual military restraint or reopening.",
+          "publisher": "Euronews",
+          "reliability": "Low",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.euronews.com/2026/11/24/qatar-says-it-will-not-accept-attacks-after-iran-protests-over-joint-statement-with-german",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_publication_time": "2026-11-24T15:29:42+01:00",
+          "source_title": "Qatar says it will not accept attacks after Iran protests over joint statement with Germany"
+        },
+        {
+          "affects": [
+            "currency_crisis_12m",
+            "external_payments_crisis_12m"
+          ],
+          "category": "Monetary / FX",
+          "date": "2026-11-29",
+          "direction": "raises",
+          "event_date": "2026-11-27",
+          "evidence_status": "new",
+          "geopolitical_direction_confidence": "qualified",
+          "id": "E-20261129-CBI27",
+          "impact_magnitude": "minor",
+          "observation": "Iran International quoted central bank governor Abdolnaser Hemmati acknowledging foreign-currency constraints on November 27. He also asserted official import FX provision without a timeframe. This is attributed acknowledgment, not a consistent parallel-rate time series, verified settlement continuity or an observed 14-day failure.",
+          "publisher": "Iran International",
+          "reliability": "Low",
+          "reliability_basis": "two_perspective_claim_specific_conservative_fact_review",
+          "source": "https://www.iranintl.com/en/202611273195",
+          "source_publication_status": "publisher_reported_time_not_first_publication_authenticated",
+          "source_publication_time": "2026-11-27T18:20:00Z",
+          "source_title": "Iran’s central bank chief admits economic squeeze is hurting families"
+        }
+      ],
+      "evidence_cutoff": "2026-11-30T02:26:35.470161+00:00",
+      "forecasts": [
+        {
+          "confidence": "Medium",
+          "created_date": "2026-11-29",
+          "event_definition": "Sustained major interstate strikes lasting at least 72 hours, or a material expansion of major combat to an additional sovereign state or operational theater. Isolated interceptions, one-off strikes, proxy attacks, and rhetoric alone are excluded unless they initiate the qualifying sustained episode.",
+          "event_id": "regional_escalation_90d",
+          "forecast_id": "regional_escalation_90d_20261129",
+          "forecast_open": "2026-11-29T21:37:25.183434-05:00",
+          "horizon": "within 90 days",
+          "label": "Sustained major regional escalation",
+          "lower": "Qatar’s spokesperson reported continued mediation participation on November 24; sustained independently verified military restraint and implemented negotiations would reduce risk. The attributed statement alone does not establish a ceasefire.",
+          "p": 84,
+          "provenance": "Prospectively elicited once after the verified two-pass source snapshot and distinct affirmative then critical editorial source reviews in one ChatGPT session. These are limited-inference judgmental probabilities, not observed threshold resolutions, statistical calibration or independent model runs. Full-report and protected publication gates remain separate.",
+          "raise": "A fresh official MSCIO alert reports one outbound tanker incident of unidentified causation on November 25. Continuing reported maritime pressure could expand into major sustained interstate hostilities, but this single report does not establish the frozen event.",
+          "range": [
+            65,
+            93
+          ],
+          "resolution_deadline": "2027-02-27T21:37:25.183434-05:00",
+          "scored": true
+        },
+        {
+          "confidence": "Medium",
+          "created_date": "2026-11-29",
+          "event_definition": "Replacement of the Islamic Republic's governing constitutional-institutional order, or loss of its effective national governing authority. Leadership succession, cabinet changes, and factional turnover within the same governing order are excluded.",
+          "event_id": "regime_end_12m",
+          "forecast_id": "regime_end_12m_20261129",
+          "forecast_open": "2026-11-29T21:37:25.183434-05:00",
+          "horizon": "within 12 months",
+          "label": "Regime-ending transition",
+          "lower": "Independently documented national command continuity and reliable priority payments would reduce risk. Missing current coverage of coercive cohesion and elite authority is not affirmative reassurance.",
+          "p": 16,
+          "provenance": "Prospectively elicited once after the verified two-pass source snapshot and distinct affirmative then critical editorial source reviews in one ChatGPT session. These are limited-inference judgmental probabilities, not observed threshold resolutions, statistical calibration or independent model runs. Full-report and protected publication gates remain separate.",
+          "raise": "The truckers’ union is reported to claim widening sectoral protest. A verified national command fracture, replacement of governing authority or broad coordinated disruption would increase the risk; neither was established by the current source packet.",
+          "range": [
+            9,
+            27
+          ],
+          "resolution_deadline": "2027-11-29T21:37:25.183434-05:00",
+          "scored": true
+        },
+        {
+          "confidence": "Medium",
+          "created_date": "2026-11-29",
+          "event_definition": "Depreciation of the parallel-market rial by at least 25% against the U.S. dollar over any rolling 30-calendar-day window, using the designated consistent parallel-rate series and excluding a single-day quote anomaly that reverses within 48 hours.",
+          "event_id": "currency_crisis_12m",
+          "forecast_id": "currency_crisis_12m_20261129",
+          "forecast_open": "2026-11-29T21:37:25.183434-05:00",
+          "horizon": "within 12 months",
+          "label": "Currency crisis",
+          "lower": "A consistent parallel-market rate series outside the qualifying 25% depreciation window and verified functional FX access would reduce risk. No such new series or comparable observed Hanke monthly rate was admitted.",
+          "p": 81,
+          "provenance": "Prospectively elicited once after the verified two-pass source snapshot and distinct affirmative then critical editorial source reviews in one ChatGPT session. These are limited-inference judgmental probabilities, not observed threshold resolutions, statistical calibration or independent model runs. Full-report and protected publication gates remain separate.",
+          "raise": "The November 23 official sanctions action adds payment-channel pressure; the reported central-bank FX acknowledgment and attributed CPI figures are consistent with strain but not an observed rolling parallel-rial depreciation threshold.",
+          "range": [
+            65,
+            92
+          ],
+          "resolution_deadline": "2027-11-29T21:37:25.183434-05:00",
+          "scored": true
+        },
+        {
+          "confidence": "Medium",
+          "created_date": "2026-11-29",
+          "event_definition": "Corroborated settlement disruption lasting at least 14 days in at least two essential-import categories—food or grain, medicine or medical inputs, or critical energy or industrial inputs—combined with broad emergency foreign-exchange, import, or payment restrictions or a material shift by suppliers to prepayment or cash because established settlement channels are failing. Evidence must come from at least two independent source streams.",
+          "event_id": "external_payments_crisis_12m",
+          "forecast_id": "external_payments_crisis_12m_20261129",
+          "forecast_open": "2026-11-29T21:37:25.183434-05:00",
+          "horizon": "within 12 months",
+          "label": "External-payments crisis",
+          "lower": "Independently verified functioning settlement in two essential-import categories and sustained usable currency access would reduce risk. The governor’s reported import-provision figure has no stated period and cannot establish this condition.",
+          "p": 88,
+          "provenance": "Prospectively elicited once after the verified two-pass source snapshot and distinct affirmative then critical editorial source reviews in one ChatGPT session. These are limited-inference judgmental probabilities, not observed threshold resolutions, statistical calibration or independent model runs. Full-report and protected publication gates remain separate.",
+          "raise": "The November 23 official Treasury action against exchange houses and front companies modestly increases payment-channel risk. The reported central-bank FX constraints and maritime alert add context without independently measuring settlement disruption.",
+          "range": [
+            73,
+            96
+          ],
+          "resolution_deadline": "2027-11-29T21:37:25.183434-05:00",
+          "scored": true
+        }
+      ],
+      "haircut": {
+        "calculation": {
+          "adjusted_headline": 52,
+          "components": [
+            [
+              "Physical delivery/blockade",
+              20,
+              25
+            ],
+            [
+              "Sanctions/payment channels",
+              13,
+              15
+            ],
+            [
+              "Sovereign/counterparty",
+              6,
+              10
+            ],
+            [
+              "Oil-price/basis",
+              5,
+              8
+            ],
+            [
+              "Illiquidity/enforcement",
+              5,
+              8
+            ],
+            [
+              "Political/secondary-sanctions tail",
+              7,
+              8
+            ]
+          ],
+          "overlap_deduction_20pct": 4,
+          "raw_sum": 56,
+          "sensitivity": {
+            "overlap_0pct": 56,
+            "overlap_20pct": 52,
+            "overlap_40pct": 48
+          }
+        },
+        "method": {
+          "component_rationales": [
+            {
+              "component": "Physical delivery/blockade",
+              "evidence_ids": [
+                "E-20261129-MSCIO25"
+              ],
+              "reason": "MSCIO reported one incident of unidentified causation; no verified aggregate incident count or marginal shipping-volume effect. Preserve historical component estimate."
+            },
+            {
+              "component": "Sanctions/payment channels",
+              "evidence_ids": [
+                "E-20261129-TREASURY23"
+              ],
+              "reason": "November 23 official US Treasury sanctions add payment-channel enforcement pressure, but actual lost receipts or contract settlement effects are unmeasured. Preserve historical component estimate."
+            },
+            {
+              "component": "Sovereign/counterparty",
+              "evidence_ids": [
+                "E-20261011-06",
+                "E-20261018-02"
+              ],
+              "reason": "Severe fiscal constraints increase delayed government/counterparty settlement risk; no sovereign default term is observed."
+            },
+            {
+              "component": "Oil-price/basis",
+              "evidence_ids": [
+                "E-20261018-02"
+              ],
+              "reason": "Changes in market access and routing increase delivered product valuation uncertainty without a verified contract basis."
+            },
+            {
+              "component": "Illiquidity/enforcement",
+              "evidence_ids": [
+                "E-20261018-02"
+              ],
+              "reason": "Limited and irregular transactions face enforcement, liquidity and vessel verification cost."
+            },
+            {
+              "component": "Political/secondary-sanctions tail",
+              "evidence_ids": [
+                "E-20261018-01",
+                "E-20261018-04",
+                "E-20261018-05"
+              ],
+              "reason": "Escalation and sanctions policy create correlated tail risk; political shocks overlap delivery and payment factors."
+            }
+          ],
+          "components": [
+            [
+              "Physical delivery/blockade",
+              20,
+              25
+            ],
+            [
+              "Sanctions/payment channels",
+              13,
+              15
+            ],
+            [
+              "Sovereign/counterparty",
+              6,
+              10
+            ],
+            [
+              "Oil-price/basis",
+              5,
+              8
+            ],
+            [
+              "Illiquidity/enforcement",
+              5,
+              8
+            ],
+            [
+              "Political/secondary-sanctions tail",
+              7,
+              8
+            ]
+          ],
+          "label": "Protocol v1 model estimate",
+          "rule": "Component contributions are not simply interpreted as independent risks. Protocol v1 applies a 20% overlap deduction to the combined delivery + sanctions/payment + political-tail subtotal above 20 percentage points, rounded to the nearest point, to reduce double counting of a common geopolitical shock."
+        },
+        "note": "Retain the historical unscored Protocol v1 equivalent haircut, 52% (38–68), because new reported incidents and official sanctions lack verified contract-level realized revenues, delivery volume or settlement spreads. Judgmental mechanism decomposition, not an observed contract price.",
+        "range": [
+          38,
+          68
+        ]
+      },
+      "hanke_hyperinflation": {
+        "analysis_date": "2026-11-29",
+        "assessment": "Hanke’s November 29 author post states a 173% annual estimate, with date-only publication provenance and unspecified averaging interval; this is an attributed annual estimate, not a measured monthly rate. The separate attributed central-bank urban CPI monthly figure is 4.6%, not Hanke’s method or the parallel-rate event threshold. Retain historical unscored hyperinflation probabilities (10%, 18%, 30%); no new independently verified Hanke 30-day measurement or consistent designated parallel-rate series was admitted.",
+        "hyperinflation_probability": {
+          "m12": 30,
+          "m3": 10,
+          "m6": 18
+        },
+        "latest_recoverable_annual_inflation_pct": 173,
+        "source_publication_time_status": "publisher_reported_date_only",
+        "status": "HISTORICAL_UNSCORED_NO_NEW_CURRENT_30DAY_MEASUREMENT"
+      },
+      "houthi": {
+        "definition": "Strategically meaningful Iranian support continues when Iranian matériel assistance or technical and financial support is sufficient to sustain advanced Houthi missile, drone, or maritime capabilities to a measurable degree. Independent Houthi production and locally maintained capabilities, without continuing Iranian assistance, do not qualify as continued Iranian support.",
+        "diagnostic_note": "Historical unscored support estimates retained: no new claim-matched original Iranian materiel, technical or finance replenishment to the Houthis was admitted. Independent capability is distinct and can overlap with assistance; probabilities are not additive. Current contextual reporting does not identify new aid flows.",
+        "independent_capability_12m": 92,
+        "m24": 60,
+        "m6": 90,
+        "material_support_12m": 63,
+        "technical_financial_support_12m": 85
+      },
+      "limitations": "Seven narrowly attributed observations or directly documented official actions were admitted from 24 captured selected URLs (including four access-blocked pages); none has independent claim-matched corroboration. Publisher clocks are reported, not independently authenticated first-publication times. Current aggregate tanker counts, mine attribution and traffic denominators remain unverified. The truckers’ union figure does not measure national participation; competing market footage explanations do not establish calm. No consistent 30-day parallel-rate series, observed Hanke monthly rate, underlying CPI release, independent current national command or elite-fracture evidence, current Iranian Houthi replenishment, Chinese oil-credit settlement terms, or two-stream two-essential-category 14-day payment disruption was admitted. Missing evidence is not a finding of absence. Private byte readbacks demonstrate retained content integrity, not remote publisher authenticity. No sources were searched after cutoff. Both source-review perspectives are from one ChatGPT session, not independent models.",
+      "methodology_notes": [
+        "Frozen Protocol v1.0. Two passes across six categories, 12 mandatory and five targeted recovery queries; 17 independently readback-verified responses, 211 returned entries, 193 comparison-normalized distinct URLs. Provider total hit estimates were not reported. Evidence cutoff 2026-11-30T02:26:35.470161+00:00. Post-snapshot interval: NOT_SEARCHED.",
+        "Twenty-four selected original-source capture receipts passed archive and member verification: 20 HTTP 200 responses including navigation/context/old pages and four access-blocked responses. Seven admitted observations comprise five risk-raising, one risk-lowering and one ambiguous; no independent claim-matched confirmations or contrary witnesses. Duplicate reporting chains and blocked pages receive no independent evidence credit.",
+        "The preforecast source packet and actual body-passage witnesses were reviewed in affirmative then distinct critical editorial perspectives in one ChatGPT session, completed 2026-11-30T02:34:40.923149+00:00. Context/contrary-witness classifications and one publisher timestamp were corrected before the final source reviews; no new source inputs after cutoff. No paid OpenAI API calls; not an API web-search trace.",
+        "Judgmental regional +1 maritime and -1 qualified mediation contributions offset; regime remains unchanged because national authority/command evidence is inadequate. Currency and external payments each increase one point for the limited sanctions/FX evidence bundle; no exact causal calibration, independently measured payment disruption or threshold resolution is claimed. The four scored forecasts were locked once after the clean source review; full report and protected publication checks are separate."
+      ],
+      "methodology_revision_date": "2026-10-18",
+      "metrics": {
+        "china_oil_credit_haircut": 52,
+        "currency_crisis_12m": 81,
+        "energy_stress": "High",
+        "external_payments_crisis_12m": 88,
+        "fx_crisis_12m": 82,
+        "fx_crisis_12m_legacy_composite": true,
+        "hormuz": "Historical severe restrictions and limited managed traffic remain contextual. MSCIO reported one November 25 tanker incident of unidentified causation. No independently verified aggregate incident count, mine attribution, new traffic denominator or full reopening.",
+        "houthi_support_12m": 79,
+        "regime_end_12m": 16,
+        "regional_escalation_90d": 84
+      },
+      "news": [
+        {
+          "date": "2026-11-23",
+          "event_date": "2026-11-23",
+          "impact": "Official designations add enforcement pressure; realized FX loss and settlement interruption unmeasured.",
+          "revision_date": "2026-11-29",
+          "revision_type": "New event",
+          "title": "US Treasury announces exchange-house and front-company sanctions",
+          "type": "Sanctions / payments",
+          "url": "https://home.treasury.gov/news/press-releases/sb0699/"
+        },
+        {
+          "date": "2026-11-24",
+          "event_date": "2026-11-24",
+          "impact": "Qualified countervailing evidence; same report describes dispute, not an agreement or verified operational restraint.",
+          "revision_date": "2026-11-29",
+          "revision_type": "New event",
+          "title": "Qatar spokesperson reportedly describes continuing mediation",
+          "type": "Diplomacy",
+          "url": "https://www.euronews.com/2026/11/24/qatar-says-it-will-not-accept-attacks-after-iran-protests-over-joint-statement-with-german"
+        },
+        {
+          "date": "2026-11-25",
+          "event_date": "2026-11-25",
+          "impact": "Unidentified causation; not a verified aggregate count, mine attribution or qualifying major interstate episode.",
+          "revision_date": "2026-11-29",
+          "revision_type": "New event",
+          "title": "MSCIO reports one tanker incident",
+          "type": "Maritime / Hormuz",
+          "url": "https://www.mscio.eu/alerts/234"
+        },
+        {
+          "date": "2026-11-27",
+          "event_date": "2026-11-27",
+          "impact": "Attributed acknowledgment; official import-provision assertion lacks a stated period and does not establish functioning settlement.",
+          "revision_date": "2026-11-29",
+          "revision_type": "New event",
+          "title": "Central-bank governor reportedly acknowledges FX constraints",
+          "type": "Monetary / FX",
+          "url": "https://www.iranintl.com/en/202611273195"
+        },
+        {
+          "date": "2026-11-29",
+          "event_date": "2026-11-29",
+          "impact": "Reported annual-average 74.5%, year-on-year 85.8% and monthly 4.6%; underlying primary release not independently retrieved.",
+          "revision_date": "2026-11-29",
+          "revision_type": "New event",
+          "title": "Iran International reports attributed urban CPI figures",
+          "type": "Inflation",
+          "url": "https://www.iranintl.com/en/202611290404"
+        }
+      ],
+      "next_scheduled_update": "2026-12-06T07:00:00-05:00",
+      "next_threshold": "Sustained major regional escalation: Sustained major interstate strikes lasting at least 72 hours, or a material expansion of major combat to an additional sovereign state or operational theater. Isolated interceptions, one-off strikes, proxy attacks, and rhetoric alone are excluded unless they initiate the qualifying sustained episode.\n\nRegime-ending transition: Replacement of the Islamic Republic's governing constitutional-institutional order, or loss of its effective national governing authority. Leadership succession, cabinet changes, and factional turnover within the same governing order are excluded.\n\nCurrency crisis: Depreciation of the parallel-market rial by at least 25% against the U.S. dollar over any rolling 30-calendar-day window, using the designated consistent parallel-rate series and excluding a single-day quote anomaly that reverses within 48 hours.\n\nExternal-payments crisis: Corroborated settlement disruption lasting at least 14 days in at least two essential-import categories—food or grain, medicine or medical inputs, or critical energy or industrial inputs—combined with broad emergency foreign-exchange, import, or payment restrictions or a material shift by suppliers to prepayment or cash because established settlement channels are failing. Evidence must come from at least two independent source streams.",
+      "political": [
+        {
+          "name": "Hardline/security continuity",
+          "p": 53
+        },
+        {
+          "name": "Continuity + external stabilization",
+          "p": 14
+        },
+        {
+          "name": "Major internal reconfiguration",
+          "p": 17
+        },
+        {
+          "name": "Regime-ending transition",
+          "p": 16
+        }
+      ],
+      "political_resolution_note": "Unscored judgmental partitions remain 53/14/17/16. The scored 16% regime-ending transition requires replacement of the governing constitutional-institutional order or loss of effective national authority; leadership succession, cabinet changes and factional turnover alone do not qualify. Sectoral protest reporting does not resolve the event.",
+      "protocol_version": "1.0",
+      "protocol_version_for_assessment": "v1.0",
+      "publication_time": "2026-11-29T21:56:53.024222-05:00",
+      "regional": [
+        {
+          "name": "Negotiated de-escalation / partial reopening",
+          "p": 6
+        },
+        {
+          "name": "Prolonged militarized standoff",
+          "p": 10
+        },
+        {
+          "name": "Wider regional escalation",
+          "p": 84
+        }
+      ],
+      "regional_resolution_note": "Unscored judgmental partitions remain 6/10/84. The scored 84% target requires sustained major interstate strikes lasting at least 72 hours or material expansion to an additional sovereign state or operational theater. Isolated incidents and reported mediation do not resolve it.",
+      "revision_attribution": [
+        {
+          "contributions": [
+            {
+              "evidence_ids": [
+                "E-20261129-MSCIO25"
+              ],
+              "label": "One official MSCIO incident report with unidentified causation",
+              "pp": 1
+            },
+            {
+              "evidence_ids": [
+                "E-20261129-QATAR24"
+              ],
+              "label": "Qualified Qatar mediation participation, not implemented restraint",
+              "pp": -1
+            }
+          ],
+          "event_id": "regional_escalation_90d",
+          "new_p": 84,
+          "prior_p": 84,
+          "residual_pp": 0
+        },
+        {
+          "contributions": [],
+          "event_id": "regime_end_12m",
+          "new_p": 16,
+          "prior_p": 16,
+          "residual_pp": 0
+        },
+        {
+          "contributions": [
+            {
+              "evidence_ids": [
+                "E-20261129-TREASURY23",
+                "E-20261129-CBI27",
+                "E-20261129-CPI29"
+              ],
+              "label": "One cautious sanctions and attributed central-bank FX/CPI evidence bundle; no observed 30-day threshold",
+              "pp": 1
+            }
+          ],
+          "event_id": "currency_crisis_12m",
+          "new_p": 81,
+          "prior_p": 80,
+          "residual_pp": 0
+        },
+        {
+          "contributions": [
+            {
+              "evidence_ids": [
+                "E-20261129-TREASURY23"
+              ],
+              "label": "Official Treasury exchange-house and front-company designations modestly raise payment-channel risk; no measured settlement disruption",
+              "pp": 1
+            }
+          ],
+          "event_id": "external_payments_crisis_12m",
+          "new_p": 88,
+          "prior_p": 87,
+          "residual_pp": 0
+        }
+      ],
+      "revision_attribution_status": "Prospective frozen Protocol v1 signed coarse judgmental contributions; no unsupported exact causal calibration or independent additive causal effects are implied.",
+      "social_summary": "Regional 84%; regime 16%; FX 81%; payments 88%.",
+      "stabilizer": "Euronews attributed continued participation by both sides in mediation to Qatar’s spokesperson on November 24. The same report describes a diplomatic dispute and risk to negotiations. This qualified, low-reliability observation is a limited diplomatic stabilizer, not verified operational restraint, an agreement or Hormuz reopening.",
+      "status": {
+        "china": "red",
+        "energy": "red",
+        "fx": "red",
+        "hormuz": "red",
+        "houthi": "red",
+        "regime": "amber",
+        "regional": "red"
+      },
+      "summary": "The regional escalation forecast remains 84% and regime-ending transition 16%. A November 23 official Treasury sanctions action and attributed central-bank constraints add modest pressure: currency crisis rises to 81% and external-payments crisis to 88%. A fresh MSCIO incident report and Qatar mediation statement point in opposing directions. The admitted observations do not establish any frozen event threshold or national governing-authority fracture.",
+      "warning": {
+        "Banking / payments": {
+          "coverage": "Low",
+          "direction": "up",
+          "level": "warning-level",
+          "role": "leading/coincident",
+          "text": "New official Treasury exchange-house and front-company sanctions add payment-channel risk; actual 14-day disruption in two essential-import categories and two independent source streams is unverified."
+        },
+        "Coercive apparatus": {
+          "coverage": "Low",
+          "direction": "flat",
+          "level": "unknown",
+          "role": "leading/coincident",
+          "text": "No contemporary independently verified national command refusal, security-force pay failure or defections. Lack of observation is not reassurance."
+        },
+        "Elite cohesion": {
+          "coverage": "Low",
+          "direction": "flat",
+          "level": "watch",
+          "role": "leading/coincident",
+          "text": "No current verified rival national authority, constitutional-order replacement or national elite split. Incomplete coverage; sectoral protests are not a measure of elite cohesion."
+        },
+        "Energy / industrial": {
+          "coverage": "Low",
+          "direction": "up",
+          "level": "warning-level",
+          "role": "leading/coincident",
+          "text": "One official MSCIO incident report reinforces maritime risk; no new verified aggregate incident count, mine attribution, nationwide fuel-output, electricity or industrial shutdown denominator."
+        },
+        "External support": {
+          "coverage": "Low",
+          "direction": "flat",
+          "level": "watch",
+          "role": "leading/coincident",
+          "text": "No independently verified new Chinese settlement volumes, replacement credit, contract terms or Iranian material/technical support to the Houthis. Current US sanctions add enforcement risk, not a measured supply loss."
+        },
+        "Fiscal": {
+          "coverage": "Low",
+          "direction": "flat",
+          "level": "warning-level",
+          "role": "leading/coincident",
+          "text": "US sanctions add risk to payment networks; no current independently measured fiscal receipts, arrears or monetization thresholds. The governor’s reported FX provision is not a fiscal receipt measure."
+        },
+        "Food / medicine": {
+          "coverage": "Low",
+          "direction": "flat",
+          "level": "warning-level",
+          "role": "leading/coincident",
+          "text": "Attributed urban CPI reports reinforce price pressure; neither actual food or medicine stocks nor independent two-category settlement interruption was verified."
+        },
+        "Monetary / FX": {
+          "coverage": "Low",
+          "direction": "up",
+          "level": "warning-level",
+          "role": "leading/coincident",
+          "text": "Reported governor FX constraints and attributed urban CPI reinforce prior pressure; Hanke’s stated annual estimate is not an observed monthly rate. No consistent parallel-rial 30-day series or threshold crossing was verified."
+        },
+        "Social / protest": {
+          "coverage": "Low",
+          "direction": "up",
+          "level": "watch",
+          "role": "leading/coincident",
+          "text": "Iran International attributes a 30-city eighth-day strike claim to the truckers’ union; participation, freight effects and national coordination remain unverified. Competing bazaar-video explanations do not establish calm or shutdown."
+        }
+      },
+      "what_changed": "Compared with November 22, Treasury announced exchange-house and front-company sanctions; MSCIO reported one November 25 tanker incident of unidentified causation; Qatar reported continued mediation participation alongside a diplomatic dispute. Iran International attributed expanding sectoral protest to the truckers’ union and reported central-bank FX constraints and urban CPI. Hanke stated an annual estimate without a verified monthly measurement. Currency and payments each rise one point; regional and regime forecasts are unchanged."
     }
   ]
 }
