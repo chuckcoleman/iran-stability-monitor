@@ -1,0 +1,202 @@
+name: ISM isolated runner read-only credential check
+run-name: ISM isolated credential check (nonpublishing)
+on:
+  workflow_dispatch:
+    inputs:
+      authorization:
+        description: "Confirm read-only diagnostic only; no assessment or publication"
+        required: true
+        type: choice
+        options:
+          - READ_ONLY_ISOLATION_CHECK
+
+permissions: {}
+concurrency:
+  group: ism-isolated-readonly-credential-check
+  cancel-in-progress: false
+
+jobs:
+  verify-isolated-credentials:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'chuckcoleman/iran-stability-monitor' && inputs.authorization == 'READ_ONLY_ISOLATION_CHECK' }}
+    runs-on: ubuntu-latest
+    environment: ism-isolated-runner
+    timeout-minutes: 5
+    steps:
+      - name: Verify isolated provider access (strictly read-only)
+        shell: bash
+        env:
+          ISM_DRIVE_OAUTH_CLIENT_ID: ${{ secrets.ISM_DRIVE_OAUTH_CLIENT_ID }}
+          ISM_DRIVE_OAUTH_CLIENT_SECRET: ${{ secrets.ISM_DRIVE_OAUTH_CLIENT_SECRET }}
+          ISM_DRIVE_OAUTH_REFRESH_TOKEN: ${{ secrets.ISM_DRIVE_OAUTH_REFRESH_TOKEN }}
+          ISM_DRIVE_CERT_CONFIG: ${{ secrets.ISM_DRIVE_CERT_CONFIG }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PYTHON'
+          import datetime, hashlib, json, math, os, re, shutil, ssl, sys, urllib.error, urllib.parse, urllib.request
+
+          # This is a limited, read-only credential check. No checkout, provider research,
+          # GitHub API operations, publication, assessment, or Drive write endpoints.
+          # Configuration is private and pinned by canonical JSON SHA-256.
+          CONFIG_SHA256 = "eaecaccd760cd06785782e3d84dc0680a3f60be171a16cce8509c5fed1400983"
+          DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+          GOOGLE_OAUTH = "https://oauth2.googleapis.com"
+          DRIVE = "https://www.googleapis.com/drive/v3"
+          DOCS = "https://docs.googleapis.com/v1"
+          FIRE = "https://api.firecrawl.dev/v2/team/credit-usage"
+          ALLOWED_ROLES = {"control", "folder", "bundle", "cert_historical", "overlay_historical", "preliminary"}
+          class Denial(Exception): pass
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl): return None
+          opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+
+          def ensure(condition, message):
+              if not condition: raise Denial(message)
+
+          def required(name):
+              value = os.environ.get(name, "")
+              ensure(isinstance(value, str) and bool(value.strip()), "Required protected environment secret missing: " + name)
+              return value
+
+          def query(url, **params): return url + "?" + urllib.parse.urlencode(params)
+
+          def request(url, *, label, token=None, data=None, limit=4_000_000):
+              u = urllib.parse.urlsplit(url)
+              # Deliberately use only read endpoints plus the OAuth token exchange.
+              permitted = (u.scheme == "https" and (u.netloc, u.path) in {
+                  ("oauth2.googleapis.com", "/token"), ("oauth2.googleapis.com", "/tokeninfo"),
+                  ("api.firecrawl.dev", "/v2/team/credit-usage"),
+                  ("www.googleapis.com", "/drive/v3/files")}) or (u.scheme == "https" and (
+                  (u.netloc == "www.googleapis.com" and re.fullmatch(r"/drive/v3/files/[A-Za-z0-9_-]+(?:/permissions)?", u.path)) or
+                  (u.netloc == "docs.googleapis.com" and re.fullmatch(r"/v1/documents/[A-Za-z0-9_-]+", u.path))))
+              ensure(permitted, "Unexpected endpoint denied")
+              ensure((data is not None) == (u.netloc == "oauth2.googleapis.com" and u.path == "/token"), "Unexpected HTTP method denied")
+              headers = {"Accept":"application/json", "User-Agent":"ISM-Isolated-Credential-Check/1"}
+              if token: headers["Authorization"] = "Bearer " + token
+              if data is not None:
+                  headers["Content-Type"] = "application/x-www-form-urlencoded"
+                  data = urllib.parse.urlencode(data).encode("utf-8")
+              try:
+                  with opener.open(urllib.request.Request(url, headers=headers, data=data), timeout=15) as response:
+                      raw = response.read(limit+1)
+                      ensure(len(raw) <= limit, label + ": bounded response exceeded")
+                      return response.status, raw
+              except urllib.error.HTTPError as e:
+                  # No provider error bodies, URLs, access tokens, private file IDs, or exception details in public logs.
+                  return e.code, b""
+              except (OSError, ValueError, TimeoutError):
+                  raise Denial(label + ": HTTPS transport failed; no retry")
+
+          def read_json(url, *, label, token=None, data=None):
+              status, raw = request(url, label=label, token=token, data=data)
+              ensure(status == 200, label + ": HTTP " + str(status))
+              try:
+                  obj = json.loads(raw)
+              except (ValueError, TypeError): raise Denial(label + ": invalid JSON")
+              ensure(type(obj) is dict, label + ": invalid response shape")
+              return obj
+
+          def manifest(raw):
+              ensure(hashlib.sha256(raw.encode("utf-8")).hexdigest() == CONFIG_SHA256, "Private configuration SHA-256 mismatch")
+              try: m=json.loads(raw)
+              except (ValueError,TypeError): raise Denial("Invalid private configuration JSON")
+              ensure(type(m) is dict and set(m)=={"version","client_id","owner_email","files","immutable","negative"} and type(m.get("version")) is int and m["version"]==1, "Private configuration schema mismatch")
+              f=m["files"]; ensure(type(f) is dict and set(f)==ALLOWED_ROLES, "Private allowlist role mismatch")
+              ensure(all(isinstance(x,str) and re.fullmatch(r"[A-Za-z0-9_-]{10,128}",x) for x in f.values()) and len(set(f.values()))==6, "Private allowlist ID mismatch")
+              ensure(isinstance(m["client_id"],str) and re.fullmatch(r"[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com",m["client_id"]), "Invalid configured OAuth client")
+              ensure(isinstance(m["owner_email"],str) and "@" in m["owner_email"], "Invalid configured owner identity")
+              hashes=m["immutable"]; ensure(type(hashes) is dict and set(hashes)=={"bundle","overlay_historical"}, "Invalid immutable archive configuration")
+              for x in hashes.values():
+                  ensure(type(x) is dict and set(x)=={"size","sha256"} and type(x["size"]) is int and 0<x["size"]<=4_000_000 and isinstance(x["sha256"],str) and re.fullmatch(r"[a-f0-9]{64}",x["sha256"]), "Invalid immutable archive pin")
+              n=m["negative"]; ensure(type(n) is dict and set(n)=={"id","role","size","sha256"} and n["role"]=="currently_unselected_required_timing_amendment" and isinstance(n["id"],str) and re.fullmatch(r"[A-Za-z0-9_-]{10,128}",n["id"]) and n["id"] not in f.values() and type(n["size"]) is int and n["size"]>0 and re.fullmatch(r"[a-f0-9]{64}",n["sha256"]), "Invalid negative control configuration")
+              return m
+
+          def token_check(client, secret, refresh):
+              d=read_json(GOOGLE_OAUTH+"/token",label="Google refresh exchange",data={"client_id":client,"client_secret":secret,"refresh_token":refresh,"grant_type":"refresh_token"})
+              token=d.get("access_token"); ensure(isinstance(token,str) and len(token)>=20, "Google did not issue an access token")
+              ensure(not d.get("refresh_token"), "Unexpected refresh-token rotation; stop and reconcile before continuing")
+              if "scope" in d: ensure(set(str(d["scope"]).split())=={DRIVE_SCOPE}, "Unexpected refresh response authorization scope")
+              info=read_json(query(GOOGLE_OAUTH+"/tokeninfo",access_token=token),label="Google scope and audience")
+              ensure(set(str(info.get("scope","")).split())=={DRIVE_SCOPE}, "Google token scope is not exactly drive.file")
+              audiences=[info[k] for k in ("aud","azp","issued_to") if k in info]
+              ensure(bool(audiences) and all(a==client for a in audiences), "Google token audience mismatch")
+              return token
+
+          def drive_check(m,token):
+              ids=set(m["files"].values()); seen=set(); pages=set(); page=None
+              for _ in range(20):
+                  params={"spaces":"drive","q":"trashed = false","fields":"nextPageToken,files(id)","pageSize":"1000"}
+                  if page: params["pageToken"]=page
+                  d=read_json(query(DRIVE+"/files",**params),label="Google Drive inventory",token=token)
+                  items=d.get("files");ensure(type(items) is list,"Malformed Drive inventory")
+                  for item in items:
+                      ident=item.get("id") if type(item) is dict else None
+                      ensure(isinstance(ident,str) and ident in ids and ident not in seen,"Unexpected or duplicate file in Drive inventory")
+                      seen.add(ident)
+                  page=d.get("nextPageToken")
+                  if page is None: break
+                  ensure(isinstance(page,str) and page and page not in pages,"Invalid or repeated inventory continuation")
+                  pages.add(page)
+              else: raise Denial("Drive inventory pagination exceeded bound")
+              ensure(seen==ids,"Drive inventory is missing an approved file")
+              owner=m["owner_email"].casefold()
+              for role,ident in m["files"].items():
+                  base=DRIVE+"/files/"+ident
+                  data=read_json(query(base,fields="id,mimeType,parents,owners(emailAddress),ownedByMe,shared,trashed,capabilities(canEdit,canAddChildren)"),label="Drive metadata: "+role,token=token)
+                  ensure(data.get("id")==ident and data.get("ownedByMe") is True and data.get("shared") is False and data.get("trashed") is False,"Drive file identity/owner-only state mismatch: "+role)
+                  owners=data.get("owners");ensure(type(owners) is list and len(owners)==1 and type(owners[0]) is dict and str(owners[0].get("emailAddress","")).casefold()==owner,"Drive owner mismatch: "+role)
+                  p=read_json(query(base+"/permissions",fields="nextPageToken,permissions(type,role,emailAddress)"),label="Drive permissions: "+role,token=token)
+                  perms=p.get("permissions");ensure(not p.get("nextPageToken") and type(perms) is list and len(perms)==1 and type(perms[0]) is dict,"Drive owner-only permission inventory mismatch: "+role)
+                  one=perms[0];ensure((one.get("type"),one.get("role"),str(one.get("emailAddress","")).casefold())==("user","owner",owner),"Drive owner-only permission mismatch: "+role)
+                  if role=="folder": ensure(data.get("mimeType")=="application/vnd.google-apps.folder" and data.get("capabilities",{}).get("canAddChildren") is True,"Evidence folder capability/identity mismatch")
+                  if role=="control": ensure(data.get("capabilities",{}).get("canEdit") is True,"Control metadata does not report edit capability; no write tested")
+                  if role=="bundle": ensure(data.get("parents")==[m["files"]["folder"]],"Policy bundle parent mismatch")
+                  if role in m["immutable"]:
+                      status,raw=request(query(base,alt="media"),label="Immutable Drive bytes: "+role,token=token)
+                      pin=m["immutable"][role];ensure(status==200 and len(raw)==pin["size"] and hashlib.sha256(raw).hexdigest()==pin["sha256"],"Immutable Drive bytes do not match pin: "+role)
+                  if role in {"control","cert_historical","preliminary"}:
+                      doc=read_json(query(DOCS+"/documents/"+ident,fields="documentId,revisionId"),label="Google Docs read: "+role,token=token)
+                      ensure(doc.get("documentId")==ident and isinstance(doc.get("revisionId"),str) and bool(doc["revisionId"]),"Docs read identity/revision mismatch: "+role)
+              status,_=request(query(DRIVE+"/files/"+m["negative"]["id"],fields="id"),label="Known unselected timing amendment (negative control)",token=token,limit=4096)
+              ensure(status in (403,404),"Known unselected file was not denied; scope boundary not established")
+              return status
+
+          def fire_check(api_key):
+              d=read_json(FIRE,label="Firecrawl authenticated credit metadata",token=api_key)
+              ensure(d.get("success") is True and type(d.get("data")) is dict,"Firecrawl credit metadata invalid")
+              data=d["data"]
+              for key in ("remainingCredits","planCredits"):
+                  n=data.get(key);ensure(type(n) in (int,float) and math.isfinite(n),"Firecrawl credit metadata missing or invalid")
+              ensure(data["remainingCredits"]>0 and data["planCredits"]>=0,"Firecrawl has no positive remaining credit balance")
+              try:
+                  start=datetime.datetime.fromisoformat(data["billingPeriodStart"].replace("Z","+00:00")); end=datetime.datetime.fromisoformat(data["billingPeriodEnd"].replace("Z","+00:00"))
+                  ensure(start.tzinfo is not None and end.tzinfo is not None and start<end,"Firecrawl billing period invalid")
+              except (KeyError,TypeError,ValueError,AttributeError): raise Denial("Firecrawl billing period not verified")
+
+          def run():
+              ensure(os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and os.environ.get("GITHUB_REF")=="refs/heads/main" and os.environ.get("GITHUB_REPOSITORY")=="chuckcoleman/iran-stability-monitor", "Incorrect native workflow context")
+              temp=os.environ.get("RUNNER_TEMP");ensure(bool(temp) and os.path.isdir(temp) and shutil.disk_usage(temp).free>=1_073_741_824,"Less than 1 GiB of private runner scratch capacity")
+              m=manifest(required("ISM_DRIVE_CERT_CONFIG"))
+              client=required("ISM_DRIVE_OAUTH_CLIENT_ID");ensure(client==m["client_id"],"Permanent protected client ID mismatch")
+              secret=required("ISM_DRIVE_OAUTH_CLIENT_SECRET");refresh=required("ISM_DRIVE_OAUTH_REFRESH_TOKEN");fire=required("FIRECRAWL_API_KEY")
+              # Exchange only with permanent protected runner credentials. No token persisted or printed.
+              token=token_check(client,secret,refresh)
+              print("PASS: permanent runner refresh, exact OAuth audience and drive.file scope")
+              negative=drive_check(m,token)
+              print("PASS: exactly six authorized files, owner-only permissions, two immutable archive pins, three Docs read endpoints")
+              print("PASS: known currently unselected timing amendment denied (HTTP %d)"%negative)
+              print("HOLD: current production timing amendment is deliberately excluded from this test grant; full production allowlist not yet certified")
+              fire_check(fire)
+              print("PASS: restricted Firecrawl credential authenticated usage metadata; no research operation issued")
+              print("PASS_LIMITED_HOSTED_READ_ONLY: no Drive writes, provider research, assessment, GitHub mutation, site deployment, or publication")
+              print("HOLD_BEFORE_ROOT: no production isolation, physical executor, prior effects, same-session review, scratch write/CAS, token lifetime or release clearance")
+
+          if __name__=="__main__":
+              try: run()
+              except Denial as ex:
+                  print("HOLD_LIMITED_HOSTED_CHECK: "+str(ex),file=sys.stderr);sys.exit(1)
+              except Exception:
+                  print("HOLD_LIMITED_HOSTED_CHECK: unexpected internal failure; no private details logged",file=sys.stderr);sys.exit(1)
+
+          PYTHON
