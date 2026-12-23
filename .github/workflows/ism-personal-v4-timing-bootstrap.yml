@@ -1,0 +1,354 @@
+name: ISM Personal V4 timing bootstrap
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Confirm private read-only V4 timing bootstrap
+        required: true
+        type: choice
+        options:
+          - nonpublishing-timing-bootstrap
+permissions: {}
+concurrency:
+  group: ism-personal-isolation-scratch-certification
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'chuckcoleman/iran-stability-monitor' && github.ref == 'refs/heads/main' && github.actor == 'chuckcoleman' && github.run_attempt == 1 && inputs.mode == 'nonpublishing-timing-bootstrap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ism-personal-runner
+    permissions: {}
+    steps:
+      - name: Private policy bootstrap and offline fixture checks
+        shell: bash
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+          ISM_DRIVE_OAUTH_CLIENT_ID: ${{ secrets.ISM_DRIVE_OAUTH_CLIENT_ID }}
+          ISM_DRIVE_OAUTH_CLIENT_SECRET: ${{ secrets.ISM_DRIVE_OAUTH_CLIENT_SECRET }}
+          ISM_DRIVE_OAUTH_REFRESH_TOKEN: ${{ secrets.ISM_DRIVE_OAUTH_REFRESH_TOKEN }}
+          ISM_PERSONAL_MANIFEST: ${{ secrets.ISM_PERSONAL_MANIFEST }}
+          MANIFEST_SHA256: f7cbee21ef841f92f36950cf4adda8644d9dbd9051d5551b4feed074e20304f6
+        run: |
+          set -eu
+          python3 - <<'ISM_CERT_PY'
+          """Post-retirement, read-only ISM Personal OAuth verification."""
+          import hashlib
+          import json
+          import os
+          import re
+          import ssl
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          
+          SCOPE = "https://www.googleapis.com/auth/drive.file"
+          DRIVE = "https://www.googleapis.com/drive/v3/files"
+          DOCS = "https://docs.googleapis.com/v1/documents"
+          TOKEN = "https://oauth2.googleapis.com/token"
+          INFO = "https://oauth2.googleapis.com/tokeninfo"
+          FOLDER = "application/vnd.google-apps.folder"
+          GDOC = "application/vnd.google-apps.document"
+          ROLE_KEYS = {"control", "folder", "bundle", "cert_historical", "overlay_historical", "preliminary", "cert_fresh", "continuation", "timing"}
+          DOC_ROLES = {"control", "cert_historical", "preliminary", "cert_fresh", "continuation"}
+          ARCHIVES = {
+              "bundle": (1245067, "489776c81072dce21aab3bbf943d727fca08d6446477b3385e654e5c4d45dbd6"),
+              "overlay_historical": (32433, "aaf89eee77ad91f6228942bc54164cda95c254d60ae73464fdc448c4454b6aea"),
+              "timing": (10867, "e3d7fcd5eabe68691410d7defd2218812de60777f495106be7d20b3aea052302"),
+          }
+          PARENT_ROLES = {"bundle", "cert_fresh", "continuation", "timing"}
+          ID = re.compile(r"[A-Za-z0-9_-]{10,128}")
+          FIELDS = "id,name,mimeType,parents,owners(emailAddress),ownedByMe,shared,trashed,appProperties,capabilities(canEdit,canAddChildren)"
+          
+          class Stop(Exception):
+              pass
+          
+          def require(condition, reason):
+              if not condition:
+                  raise Stop(reason)
+          
+          def obj(raw, reason):
+              try:
+                  v = json.loads(raw)
+                  require(isinstance(v, dict), reason)
+                  return v
+              except (ValueError, UnicodeError, TypeError):
+                  raise Stop(reason) from None
+          
+          def hashtext(raw):
+              return hashlib.sha256(raw).hexdigest()
+          
+          def manifest_load(raw, pin):
+              require(re.fullmatch("[0-9a-f]{64}", pin or "") is not None, "Manifest pin missing")
+              require(hashtext(raw.encode()) == pin, "Manifest pin mismatch")
+              m = obj(raw, "Manifest malformed")
+              require(set(m) == {"version", "client_id", "owner_email", "files", "negative"}, "Manifest keys mismatch")
+              require(m["version"] == 2 and isinstance(m["client_id"],str) and re.fullmatch(r"[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com",m["client_id"]) and isinstance(m["owner_email"],str) and re.fullmatch(r"[^@\s]+@[^@\s]+",m["owner_email"]), "Manifest identity mismatch")
+              f = m["files"]
+              require(isinstance(f, dict) and set(f) == ROLE_KEYS, "Manifest role mismatch")
+              require(all(isinstance(v, str) and ID.fullmatch(v) for v in f.values()), "Manifest malformed file ID")
+              require(len(set(f.values())) == 9, "Duplicate protected file")
+              n = m["negative"]
+              require(isinstance(n, str) and ID.fullmatch(n) and n not in f.values(), "Negative control is not separate")
+              return m
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          
+          class API:
+              def __init__(self, manifest):
+                  self.owner=manifest["owner_email"]
+                  self.client=manifest["client_id"]
+                  self.http = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+                  self.token = None
+          
+              def raw(self, base, *, params=None, method="GET", payload=None, form=False, auth=True, limit=4_000_000):
+                  require(base.startswith(DRIVE) or base.startswith(DOCS) or base in (TOKEN, INFO), "Unapproved provider endpoint")
+                  require((method == "GET" and payload is None and base != TOKEN) or (method == "POST" and base == TOKEN and auth is False and form is True and isinstance(payload,dict) and set(payload)=={"client_id","client_secret","refresh_token","grant_type"} and payload["grant_type"]=="refresh_token"), "Read-only diagnostic disallows mutation")
+                  url = base + ("?" + urllib.parse.urlencode(params) if params else "")
+                  headers = {"Accept":"application/json","User-Agent":"ISM-Personal-Isolation/1"}
+                  if auth:
+                      require(self.token, "No authenticated token")
+                      headers["Authorization"] = "Bearer " + self.token
+                  data = None
+                  if payload is not None:
+                      headers["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
+                      data = urllib.parse.urlencode(payload).encode() if form else json.dumps(payload, separators=(",", ":")).encode()
+                  try:
+                      with self.http.open(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=15) as response:
+                          body = response.read(limit+1)
+                          require(len(body)<=limit, "Response size limit exceeded")
+                          return response.status, body
+                  except urllib.error.HTTPError as error:
+                      return error.code, b""
+                  except (OSError, ValueError, TimeoutError):
+                      raise Stop("Uncertain provider response; no retry") from None
+          
+              def json(self, base, label, *, expected=(200,), **kwargs):
+                  status, raw = self.raw(base, **kwargs)
+                  require(status in expected, f"{label}: HTTP {status}")
+                  return obj(raw, label + ": malformed response")
+          
+              def authenticate(self, client_id, client_secret, refresh):
+                  require(client_id == self.client and isinstance(client_secret,str) and client_secret.startswith("GOCSPX-") and len(refresh)>29, "Credential input mismatch")
+                  r = self.json(TOKEN, "OAuth refresh", method="POST", auth=False, form=True,
+                                payload={"client_id":client_id,"client_secret":client_secret,"refresh_token":refresh,"grant_type":"refresh_token"})
+                  t = r.get("access_token")
+                  require(isinstance(t,str) and t, "Missing access token")
+                  if "scope" in r:
+                      require(set(r["scope"].split()) == {SCOPE}, "Unexpected refresh scopes")
+                  info = self.json(INFO, "OAuth audience and scope", auth=False, params={"access_token":t})
+                  require(set(str(info.get("scope","")).split()) == {SCOPE}, "Unexpected token scopes")
+                  aud = [info[k] for k in ("aud","azp","issued_to") if k in info]
+                  require(bool(aud) and all(a==self.client for a in aud), "Token audience mismatch")
+                  if "expires_in" in info:
+                      require(int(info["expires_in"]) >= 60, "Access token lifetime too short")
+                  self.token = t
+          
+              def inventory(self):
+                  out=set(); page=None; seen_pages=set()
+                  for _ in range(20):
+                      args={"spaces":"drive","q":"trashed = false","fields":"nextPageToken,incompleteSearch,files(id)","pageSize":1000}
+                      if page:
+                          args["pageToken"]=page
+                      d=self.json(DRIVE,"Drive inventory",params=args)
+                      require(d.get("incompleteSearch",False) is False,"Incomplete inventory")
+                      for item in d.get("files",[]):
+                          fid=item.get("id")
+                          require(isinstance(fid,str) and ID.fullmatch(fid) and fid not in out, "Invalid or duplicate inventory record")
+                          out.add(fid)
+                      page=d.get("nextPageToken")
+                      if not page:
+                          return out
+                      require(page not in seen_pages,"Repeated inventory page")
+                      seen_pages.add(page)
+                  raise Stop("Inventory page bound exhausted")
+          
+              def check_metadata(self, fid, label, *, mime=None, parents=None, tag=None):
+                  require(ID.fullmatch(fid) is not None,"Malformed metadata identity")
+                  path=DRIVE+"/"+fid
+                  m=self.json(path,label+" metadata",params={"fields":FIELDS})
+                  owners=m.get("owners",[])
+                  require(m.get("id")==fid and m.get("ownedByMe") is True and m.get("shared") is False and m.get("trashed") is False, label+": private live identity mismatch")
+                  require(len(owners)==1 and owners[0].get("emailAddress","").casefold()==self.owner.casefold(),label+": owner mismatch")
+                  p=self.json(path+"/permissions",label+" permissions",params={"fields":"nextPageToken,permissions(type,role,emailAddress)"})
+                  permissions=p.get("permissions",[])
+                  require(not p.get("nextPageToken") and len(permissions)==1, label+": unexpected permission inventory")
+                  o=permissions[0]
+                  require((o.get("type"),o.get("role"),o.get("emailAddress","").casefold())==("user","owner",self.owner.casefold()),label+": nonowner permission")
+                  if mime:
+                      require(m.get("mimeType")==mime,label+": MIME mismatch")
+                  if parents is not None:
+                      require(m.get("parents")==parents,label+": parent mismatch")
+                  if tag is not None:
+                      require(m.get("appProperties",{}).get("ism_cert_nonce")==tag,label+": scratch nonce mismatch")
+                  return m
+          
+              def baseline(self,m,extra):
+                  f=m["files"]
+                  require(self.inventory()==set(f.values())|set(extra),"Drive inventory must contain exact nine objects and the two certified scratch objects")
+                  for role in sorted(f):
+                      fid=f[role]
+                      mime=FOLDER if role=="folder" else GDOC if role in DOC_ROLES else None
+                      metadata=self.check_metadata(fid,role,mime=mime,parents=[f["folder"]] if role in PARENT_ROLES else None)
+                      if role=="folder":
+                          require(metadata.get("capabilities",{}).get("canAddChildren") is True,"Folder add-child capability unavailable")
+                      if role=="control":
+                          require(metadata.get("capabilities",{}).get("canEdit") is True,"Control journal edit capability unavailable")
+                      if role in ARCHIVES:
+                          size,digest=ARCHIVES[role]
+                          code,raw=self.raw(DRIVE+"/"+fid,params={"alt":"media"},limit=size)
+                          require(code==200 and len(raw)==size and hashtext(raw)==digest,role+": immutable bytes mismatch")
+                      if role in DOC_ROLES:
+                          d=self.json(DOCS+"/"+fid,role+" Docs read",params={"fields":"documentId"})
+                          require(d.get("documentId")==fid,role+": Docs identity mismatch")
+                  self.denial(m["negative"])
+          
+              def denial(self,fid):
+                  status,_=self.raw(DRIVE+"/"+fid,params={"fields":"id"},limit=1000000)
+                  require(status in (403,404),"Excluded control was not denied")
+          
+          # Public hash-only evidence emitted by completed diagnostic run 51401979354.
+          CERT_RUN = "51401979354"
+          FOLDER_HASH = "da3c1837f3d11045b77dc3ee7b46c4ff8b89302d71d98ba8bd8288d6e2f424e3"
+          DOC_HASH = "945e703be85a390fdd092c7814f91d12b9c69dea4680d48901fc88b0094d0213"
+          CONTENT_HASH = "68d22e4b1c1a01cecf1200a5f1c951ab6b0cc573b311be658042c5ced716b8c5"
+          
+          def verify(api,m):
+              protected=set(m["files"].values()); current=api.inventory()
+              require(len(current)==11 and protected<=current and m["negative"] not in current,"Unexpected Drive inventory")
+              extra=current-protected
+              roles={hashtext(i.encode()):i for i in extra}
+              require(set(roles)=={FOLDER_HASH,DOC_HASH},"Scratch identity hash mismatch")
+              f,d=roles[FOLDER_HASH],roles[DOC_HASH]
+              api.baseline(m,extra)
+              fm=api.check_metadata(f,"Certified scratch folder",mime=FOLDER)
+              tag=fm.get("appProperties",{}).get("ism_cert_nonce")
+              require(isinstance(tag,str) and re.fullmatch(r"[0-9a-f]{32}",tag),"Scratch nonce unavailable")
+              parent=fm.get("parents")
+              require(isinstance(parent,list) and len(parent)==1 and ID.fullmatch(parent[0]) and parent[0] not in current and parent[0]!=m["negative"],"Unexpected scratch folder parent")
+              dm=api.check_metadata(d,"Certified scratch document",mime=GDOC,parents=[f],tag=tag)
+              require(fm.get("name")==f"ISM Personal nonpublishing scratch certificate {CERT_RUN} folder" and dm.get("name")==f"ISM Personal nonpublishing scratch certificate {CERT_RUN} document","Scratch names mismatch")
+              doc=api.json(DOCS+"/"+d,"Certified scratch read",limit=250000)
+              require(doc.get("documentId")==d and isinstance(doc.get("revisionId"),str) and doc["revisionId"],"Scratch read identity or revision mismatch")
+              parts=[]
+              for element in doc.get("body",{}).get("content",[]):
+                  if "sectionBreak" in element and set(element)<={"startIndex","endIndex","sectionBreak"}:
+                      continue
+                  require("paragraph" in element,"Unexpected scratch document structure")
+                  for item in element["paragraph"].get("elements",[]):
+                      require("textRun" in item and isinstance(item["textRun"].get("content"),str),"Unexpected scratch content")
+                      parts.append(item["textRun"]["content"])
+              require(hashtext("".join(parts).encode())==CONTENT_HASH,"Scratch final content digest mismatch")
+              api.denial(m["negative"])
+              require(api.inventory()==current,"Drive inventory changed during verification")
+          
+          
+          """Read exact owner-approved policy archives; execute private fixture checks only."""
+          import io, pathlib, stat, tempfile, subprocess, zipfile
+          
+          BASE_SHA = "489776c81072dce21aab3bbf943d727fca08d6446477b3385e654e5c4d45dbd6"
+          TIMING_SHA = "e3d7fcd5eabe68691410d7defd2218812de60777f495106be7d20b3aea052302"
+          BASE_MANIFEST = "9a2e5078d85921520793993f0eab8abb51e69f1201391cdede8618970806f7a3"
+          TIMING_MANIFEST = "a39d47e1b78ba147f6e81412e2677af23c1fd1482241ecc553a3f095f97bbdfc"
+          ORIGINAL = "81901929defbe7c612a593f866f874e94ec425e320dc2aa7b35934eafbe80a02"
+          PATCHED = "aaf296949f3841fb0fc5f01b0cfbfc87b3dbc1669fe456660d9977305b0b0782"
+          OLD = b"expected_min*60+180,"
+          NEW = b"expected_min*60+(180 if cert_mode else 240),"
+          
+          def unpack_policy(raw, *, size, pin, manifest_name, manifest_pin, count):
+              require(len(raw)==size and hashtext(raw)==pin, "Archive pin mismatch")
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  entries=z.infolist()
+                  names=[e.filename for e in entries]
+                  require(len(names)==count and len(set(names))==count and manifest_name in names, "Archive member inventory mismatch")
+                  require(sum(e.file_size for e in entries)<=10_000_000, "Archive expansion limit exceeded")
+                  for e in entries:
+                      name=e.filename; pp=pathlib.PurePosixPath(name)
+                      require(not pp.is_absolute() and str(pp)==name and ".." not in pp.parts and "\\" not in name and not e.is_dir() and not stat.S_ISLNK(e.external_attr>>16) and not e.flag_bits&1, "Unsafe archive member")
+                  require(z.testzip() is None, "Archive CRC mismatch")
+                  b={name:z.read(name) for name in names}
+              require(hashtext(b[manifest_name])==manifest_pin, "Archive manifest pin mismatch")
+              manifest=obj(b[manifest_name],"Manifest malformed")
+              files=manifest["files"]
+              require(set(files)==set(b)-{manifest_name}, "Manifest membership mismatch")
+              for name,d in files.items():
+                  require(len(b[name])==d["bytes"] and hashtext(b[name])==d["sha256"], "Manifest member digest mismatch")
+              return b,manifest
+          
+          def prepare(base,timing,root):
+              a,m=unpack_policy(base,size=1245067,pin=BASE_SHA,manifest_name="MANIFEST.json",manifest_pin=BASE_MANIFEST,count=61)
+              b,n=unpack_policy(timing,size=10867,pin=TIMING_SHA,manifest_name="PRODUCTION-TIMING-MANIFEST.json",manifest_pin=TIMING_MANIFEST,count=6)
+              require(n["base_bundle_sha256"]==BASE_SHA and n["original_base_module_sha256"]==ORIGINAL and n["patched_base_module_sha256"]==PATCHED and n["early_tolerance_seconds"]==60 and n["late_tolerance_seconds"]==240 and n["synthetic_base_late_tolerance_seconds"]==180, "Timing amendment facts mismatch")
+              original=a["_v4_base.py"]; patched=b["_v4_base.py"]
+              require(hashtext(original)==ORIGINAL and hashtext(patched)==PATCHED and original.count(OLD)==1 and original.replace(OLD,NEW,1)==patched, "Timing patch differs from one authorized substitution")
+              require("timing_boundary_checks.py" not in a, "Unexpected pre-existing timing test")
+              # Never alter either original archive. Do not publish or upload private policy contents.
+              a["_v4_base.py"]=patched
+              a["timing_boundary_checks.py"]=b["timing_boundary_checks.py"]
+              for name,raw in a.items():
+                  p=root/name
+                  p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+                  with p.open("xb") as f:f.write(raw)
+                  p.chmod(0o600)
+          
+          def execute(root):
+              env={"PATH":"/usr/bin:/bin","HOME":str(root),"TMPDIR":str(root),"PYTHONDONTWRITEBYTECODE":"1","PYTHONHASHSEED":"0","LANG":"C.UTF-8","TZ":"UTC"}
+              def run(name):
+                  # Approved exact offline source; do not pass runner or OAuth secrets to subprocesses.
+                  result=subprocess.run([sys.executable,"-B",name],cwd=root,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120)
+                  require(result.returncode==0, "Offline check failed: "+name)
+                  return result.stdout
+              a=run("timing_boundary_checks.py")
+              require(b"98/98 exact boundary checks passed" in a, "Timing test evidence missing")
+              rows=json.loads((root/"timing_boundary_results.json").read_text())
+              require(len(rows)==98 and all(r.get("passed") is True for r in rows), "Timing result mismatch")
+              a=run("v4_regressions.py")
+              require(b"42/42 V4 regression cases passed" in a, "V4 regression evidence missing")
+              a=run("test_receipt_validator_v2.py")
+              v=json.loads(a);require(v["total"]==80 and v["passed"]==80 and v["failed"]==0, "V2 result mismatch")
+              a=run("independent_certification_checks.py")
+              require(b"7/7 modeled handoffs; 6/6 prefix faults; 10/10 runtime faults; 4/4 local CAS faults" in a, "Independent offline check evidence missing")
+              return {"timing_boundary_checks":98,"v4_regressions":42,"legacy_regressions":80,"modeled_handoffs":7,"tampered_prefix_denials":6,"runtime_fault_denials":10,"local_cas_checks":4,"production_clearance":False,"live_seven_stage_certification":False}
+          
+          def bootstrap(api,m):
+              verify(api,m) # exact historic 11 authorized objects; unchanged runner, original scratch proof.
+              raw={}
+              for role in ("bundle","timing"):
+                  size,pin=ARCHIVES[role]
+                  status,data=api.raw(DRIVE+"/"+m["files"][role],params={"alt":"media"},limit=size)
+                  require(status==200 and len(data)==size and hashtext(data)==pin, "Archive reread pin mismatch")
+                  raw[role]=data
+              with tempfile.TemporaryDirectory(prefix="ism-policy-bootstrap-") as temp:
+                  root=pathlib.Path(temp)
+                  prepare(raw["bundle"],raw["timing"],root)
+                  findings=execute(root)
+              verify(api,m) # postcondition: original exact inventory and historic scratch hash unchanged
+              return findings
+          
+          def main():
+              require(os.environ.get("GITHUB_REPOSITORY")=="chuckcoleman/iran-stability-monitor","Wrong repository")
+              require(os.environ.get("GITHUB_REF")=="refs/heads/main","Wrong branch")
+              require(os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and os.environ.get("GITHUB_ACTOR")=="chuckcoleman","Wrong dispatch authority")
+              require(os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and os.environ.get("RUN_MODE")=="nonpublishing-timing-bootstrap","Rerun or wrong diagnostic mode")
+              require(re.fullmatch(r"\d{1,24}",os.environ.get("GITHUB_RUN_ID","")),"Invalid run identity")
+              require(os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted","Runner not identified as GitHub-hosted")
+              m=manifest_load(os.environ.get("ISM_PERSONAL_MANIFEST",""),os.environ.get("MANIFEST_SHA256",""))
+              api=API(m)
+              api.authenticate(os.environ.get("ISM_DRIVE_OAUTH_CLIENT_ID",""),os.environ.get("ISM_DRIVE_OAUTH_CLIENT_SECRET",""),os.environ.get("ISM_DRIVE_OAUTH_REFRESH_TOKEN",""))
+              result=bootstrap(api,m)
+              print(json.dumps(result,sort_keys=True))
+              print("Private read-only bootstrap passed. No actual assessment, stage scheduling, Drive mutation, publication or production clearance.")
+          
+          if __name__=="__main__":
+              try:
+                  main()
+              except Stop as exc:
+                  print("BLOCKED: "+str(exc),file=sys.stderr)
+                  sys.exit(1)
+              except Exception:
+                  print("BLOCKED: unexpected error; no further operations attempted.",file=sys.stderr)
+                  sys.exit(1)
+          ISM_CERT_PY
