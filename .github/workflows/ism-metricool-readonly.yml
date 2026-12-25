@@ -55,7 +55,7 @@ jobs:
                   super().__init__(reason)
                   self.evidence = evidence
           
-          # These classifiers are evidence only, never alternative acceptance rules.
+          # The exact ASCII handle is the same identity rule as R2. Classifiers are evidence only.
           def exact_ascii_handle(value):
               return isinstance(value, str) and re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value) is not None and value.removeprefix("@").casefold() == X_HANDLE.casefold()
           
@@ -102,15 +102,44 @@ jobs:
                           result[key + "_classification"] = handle_class(value[key])
                   result["provider_user_id_present"] = isinstance(value.get("providerUserId"), str) and bool(value["providerUserId"])
                   result["documented_oauth2_flag_present"] = type(value.get("hasOAuth2Token")) is bool
+                  result["provider_user_id_format_valid"] = valid_provider_id(value.get("providerUserId"))
+                  result["oauth2_reported_connected"] = value.get("hasOAuth2Token") is True
+                  result["unexpected_object_key_count"] = len(set(value) - TWITTER_FIELDS)
+                  result["optional_field_types_valid"] = all(type(value[k]) is str for k in OPTIONAL_TWITTER_FIELDS if k in value)
               return result
           
           def schema_evidence(networks):
-              return {"schema_probe_version":2,
+              return {"schema_probe_version":3,
                       "twitterData":field_evidence(networks, "twitterData"),
                       "xData":field_evidence(networks, "xData"),
                       "nonempty_other_network_count":sum(k != "twitterData" and v not in (None, "") for k,v in networks.items()),
                       "exact_brand_verified_before_network_check":True,
                       "schema_evidence_does_not_authorize_publication":True}
+          
+          # Supported structured representation: Metricool's documented TwitterData object.
+          REQUIRED_TWITTER_FIELDS = frozenset(("username", "providerUserId", "hasOAuth2Token"))
+          OPTIONAL_TWITTER_FIELDS = frozenset(("picture", "twitterSubscriptionType"))
+          TWITTER_FIELDS = REQUIRED_TWITTER_FIELDS | OPTIONAL_TWITTER_FIELDS
+          
+          def valid_provider_id(value):
+              # Validate a canonical positive decimal identifier; this is NOT an independent ID pin.
+              return type(value) is str and re.fullmatch(r"[1-9][0-9]{0,19}", value) is not None and int(value) < 2**64
+          
+          def validate_twitter(networks):
+              account = networks.get("twitterData")
+              if type(account) is not dict:
+                  raise Hold("structured_x_account_required", schema_evidence(networks))
+              keys = set(account)
+              if not REQUIRED_TWITTER_FIELDS <= keys <= TWITTER_FIELDS:
+                  raise Hold("unexpected_structured_x_schema", schema_evidence(networks))
+              if not exact_ascii_handle(account["username"]):
+                  raise Hold("x_handle_not_independently_verified", schema_evidence(networks))
+              if not valid_provider_id(account["providerUserId"]):
+                  raise Hold("invalid_x_provider_user_id_format", schema_evidence(networks))
+              if account["hasOAuth2Token"] is not True:
+                  raise Hold("x_oauth2_connection_not_reported", schema_evidence(networks))
+              if any(type(account[k]) is not str for k in OPTIONAL_TWITTER_FIELDS if k in account):
+                  raise Hold("unexpected_structured_x_field_type", schema_evidence(networks))
           
           def reject_constant(value):
               raise Hold("invalid_json_constant")
@@ -192,14 +221,18 @@ jobs:
               networks = data.get("networksData")
               if not isinstance(networks, dict):
                   raise Hold("missing_network_data")
-              handle = networks.get("twitterData")
-              if not exact_ascii_handle(handle):
-                  raise Hold("x_handle_not_independently_verified", schema_evidence(networks))
+              validate_twitter(networks)
               for field, value in networks.items():
                   if field != "twitterData" and value not in (None, ""):
                       raise Hold("unexpected_additional_network", schema_evidence(networks))
               return {"authenticated_brand_query":True, "exact_brand_verified":True,
-                      "exact_x_handle_verified":True, "owner_token_provider_brand_scoped":False,
+                      "exact_x_handle_verified":True, "structured_x_account_verified":True,
+                      "x_provider_user_id_format_valid":True,
+                      "x_provider_user_id_independently_pinned":False,
+                      "x_oauth2_reported_connected":True,
+                      "x_oauth2_token_validity_independently_verified":False,
+                      "no_other_connected_networks_reported":True,
+                      "owner_token_provider_brand_scoped":False,
                       "legacy_provider_token_revocation_independently_verified":False,
                       "post_creation_requests":0, "scheduled_post_requests":0,
                       "publication_attempts":0,"production_clearance":False}
