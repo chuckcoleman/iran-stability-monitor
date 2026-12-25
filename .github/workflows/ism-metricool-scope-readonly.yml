@@ -1,0 +1,313 @@
+name: ISM Metricool isolated brand-scope diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Confirm no research or publication
+        required: true
+        type: choice
+        options:
+          - read-only-brand-scope-check
+      expected_head:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ism-metricool-readonly-diagnostic
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'chuckcoleman/iran-stability-monitor' && github.repository_id == '1373559199' && github.actor_id == '25271226' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chuckcoleman' && github.run_attempt == 1 && inputs.mode == 'read-only-brand-scope-check' && github.sha == inputs.expected_head
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: ism-metricool-publication
+    permissions: {}
+    steps:
+      - name: Verify pinned brand and count accessible brands without publishing
+        shell: bash
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ISM_METRICOOL_API_TOKEN: ${{ secrets.ISM_METRICOOL_API_TOKEN }}
+          ISM_METRICOOL_IDENTITY: ${{ secrets.ISM_METRICOOL_IDENTITY }}
+          EXPECTED_IDENTITY_SHA256: ${{ secrets.ISM_METRICOOL_IDENTITY_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'ISM_SCOPE_DIAGNOSTIC'
+          """Diagnostic only: exact R3 brand verification followed by read-only brand enumeration. No posting."""
+          import hashlib
+          import http.client
+          import json
+          import os
+          import re
+          import ssl
+          from urllib.parse import urlencode
+          
+          HOST = "app.metricool.com"
+          MAX_BODY = 262144
+          BRAND_NAME = "Iran Stability Monitor"
+          X_HANDLE = "IranStabilityMo"
+          
+          class Hold(Exception):
+              def __init__(self, reason, evidence=None):
+                  super().__init__(reason)
+                  self.evidence = evidence
+          
+          # The exact ASCII handle is the same identity rule as R2. Classifiers are evidence only.
+          def exact_ascii_handle(value):
+              return isinstance(value, str) and re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value) is not None and value.removeprefix("@").casefold() == X_HANDLE.casefold()
+          
+          def handle_class(value):
+              if value is None:
+                  return "null"
+              if isinstance(value, str):
+                  if value == "":
+                      return "empty"
+                  if exact_ascii_handle(value):
+                      return "exact_handle"
+                  if value.removeprefix("@").casefold() == X_HANDLE.casefold():
+                      return "non_ascii_fold_equivalent"
+                  if exact_ascii_handle(value.strip()):
+                      return "whitespace_padded_expected_handle"
+                  if re.fullmatch(r"https://(?:x\.com|twitter\.com)/" + re.escape(X_HANDLE) + r"/?", value, re.ASCII | re.IGNORECASE):
+                      return "exact_expected_profile_url"
+                  if re.fullmatch(r"[0-9]+", value):
+                      return "decimal_string"
+                  if re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value):
+                      return "different_handle_like_string"
+                  if X_HANDLE.casefold() in value.casefold():
+                      return "other_string_containing_expected_handle"
+                  return "other_string"
+              if type(value) is dict:
+                  return "object"
+              if type(value) is list:
+                  return "array"
+              if type(value) is bool:
+                  return "boolean"
+              if type(value) in (int, float):
+                  return "number"
+              return "other_type"
+          
+          def field_evidence(networks, field):
+              if field not in networks:
+                  return {"classification":"absent"}
+              value = networks[field]
+              result = {"classification":handle_class(value)}
+              if type(value) is dict:
+                  # Fixed allowlist and classifications only: no provider field values or arbitrary keys.
+                  for key in ("username", "screenName", "handle", "profileURL"):
+                      if key in value:
+                          result[key + "_classification"] = handle_class(value[key])
+                  result["provider_user_id_present"] = isinstance(value.get("providerUserId"), str) and bool(value["providerUserId"])
+                  result["documented_oauth2_flag_present"] = type(value.get("hasOAuth2Token")) is bool
+                  result["provider_user_id_format_valid"] = valid_provider_id(value.get("providerUserId"))
+                  result["oauth2_reported_connected"] = value.get("hasOAuth2Token") is True
+                  result["unexpected_object_key_count"] = len(set(value) - TWITTER_FIELDS)
+                  result["optional_field_types_valid"] = all(type(value[k]) is str for k in OPTIONAL_TWITTER_FIELDS if k in value)
+              return result
+          
+          def schema_evidence(networks):
+              return {"schema_probe_version":3,
+                      "twitterData":field_evidence(networks, "twitterData"),
+                      "xData":field_evidence(networks, "xData"),
+                      "nonempty_other_network_count":sum(k != "twitterData" and v not in (None, "") for k,v in networks.items()),
+                      "exact_brand_verified_before_network_check":True,
+                      "schema_evidence_does_not_authorize_publication":True}
+          
+          # Supported structured representation: Metricool's documented TwitterData object.
+          REQUIRED_TWITTER_FIELDS = frozenset(("username", "providerUserId", "hasOAuth2Token"))
+          OPTIONAL_TWITTER_FIELDS = frozenset(("picture", "twitterSubscriptionType"))
+          TWITTER_FIELDS = REQUIRED_TWITTER_FIELDS | OPTIONAL_TWITTER_FIELDS
+          
+          def valid_provider_id(value):
+              # Validate a canonical positive decimal identifier; this is NOT an independent ID pin.
+              return type(value) is str and re.fullmatch(r"[1-9][0-9]{0,19}", value) is not None and int(value) < 2**64
+          
+          def validate_twitter(networks):
+              account = networks.get("twitterData")
+              if type(account) is not dict:
+                  raise Hold("structured_x_account_required", schema_evidence(networks))
+              keys = set(account)
+              if not REQUIRED_TWITTER_FIELDS <= keys <= TWITTER_FIELDS:
+                  raise Hold("unexpected_structured_x_schema", schema_evidence(networks))
+              if not exact_ascii_handle(account["username"]):
+                  raise Hold("x_handle_not_independently_verified", schema_evidence(networks))
+              if not valid_provider_id(account["providerUserId"]):
+                  raise Hold("invalid_x_provider_user_id_format", schema_evidence(networks))
+              if account["hasOAuth2Token"] is not True:
+                  raise Hold("x_oauth2_connection_not_reported", schema_evidence(networks))
+              if any(type(account[k]) is not str for k in OPTIONAL_TWITTER_FIELDS if k in account):
+                  raise Hold("unexpected_structured_x_field_type", schema_evidence(networks))
+          
+          def reject_constant(value):
+              raise Hold("invalid_json_constant")
+          
+          def unique_pairs(pairs):
+              obj = {}
+              for key, val in pairs:
+                  if key in obj:
+                      raise Hold("duplicate_json_key")
+                  obj[key] = val
+              return obj
+          
+          def parse_json(raw):
+              try:
+                  return json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+              except (ValueError, UnicodeError):
+                  raise Hold("invalid_json") from None
+          
+          def identity(raw, expected_sha):
+              obj = parse_json(raw)
+              if not isinstance(obj, dict) or set(obj) != {"user_id", "brand_id", "brand_name", "x_handle"}:
+                  raise Hold("unexpected_identity_schema")
+              if not all(type(obj[k]) is int and 0 < obj[k] < 2**31 for k in ("user_id", "brand_id")):
+                  raise Hold("invalid_provider_ids")
+              if obj["brand_name"] != BRAND_NAME or obj["x_handle"] != X_HANDLE:
+                  raise Hold("unexpected_target")
+              actual = hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+              if not re.fullmatch(r"[0-9a-f]{64}", expected_sha) or actual != expected_sha:
+                  raise Hold("identity_pin_mismatch")
+              return obj
+          
+          def gate(env):
+              expected, sha = env.get("EXPECTED_HEAD", ""), env.get("GITHUB_SHA", "")
+              if not re.fullmatch(r"[0-9a-f]{40}", expected) or sha != expected:
+                  raise Hold("head_pin_mismatch")
+              required = {"GITHUB_REPOSITORY":"chuckcoleman/iran-stability-monitor",
+                          "GITHUB_REF":"refs/heads/main","GITHUB_ACTOR":"chuckcoleman",
+                          "GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_RUN_ATTEMPT":"1",
+                          "RUN_MODE":"read-only-brand-scope-check"}
+              if any(env.get(k) != v for k,v in required.items()):
+                  raise Hold("unexpected_native_context")
+              required_native = {
+                  "GITHUB_REPOSITORY_ID":"1373559199",
+                  "GITHUB_REPOSITORY_OWNER_ID":"25271226",
+                  "GITHUB_ACTOR_ID":"25271226",
+                  "GITHUB_TRIGGERING_ACTOR":"chuckcoleman",
+                  "RUNNER_ENVIRONMENT":"github-hosted",
+                  "GITHUB_WORKFLOW_REF":"chuckcoleman/iran-stability-monitor/.github/workflows/ism-metricool-scope-readonly.yml@refs/heads/main",
+                  "GITHUB_WORKFLOW_SHA":expected,
+              }
+              if any(env.get(k) != v for k,v in required_native.items()):
+                  raise Hold("unexpected_immutable_native_context")
+              if not re.fullmatch(r"[1-9][0-9]*", env.get("GITHUB_RUN_ID", "")):
+                  raise Hold("missing_run_identity")
+              key = env.get("ISM_METRICOOL_API_TOKEN", "")
+              if not re.fullmatch(r"[\x21-\x7e]{20,512}", key):
+                  raise Hold("missing_or_malformed_token")
+              target = identity(env.get("ISM_METRICOOL_IDENTITY", ""), env.get("EXPECTED_IDENTITY_SHA256", ""))
+              return key, target
+          
+          def validate(status, raw, target):
+              if status != 200:
+                  raise Hold("provider_http_not_200")
+              if len(raw) > MAX_BODY:
+                  raise Hold("response_too_large")
+              body = parse_json(raw)
+              if not isinstance(body, dict) or not isinstance(body.get("data"), dict):
+                  raise Hold("missing_brand_data")
+              data = body["data"]
+              if type(data.get("id")) is not int or data["id"] != target["brand_id"]:
+                  raise Hold("brand_id_mismatch")
+              if type(data.get("userId")) is not int or data["userId"] != target["user_id"]:
+                  raise Hold("user_id_mismatch")
+              if type(data.get("ownerUserId")) is not int or data["ownerUserId"] != target["user_id"]:
+                  raise Hold("owner_id_mismatch")
+              names = [data[k] for k in ("label","title") if k in data and data[k] not in (None,"")]
+              if not names or any(name != BRAND_NAME for name in names) or data.get("deleted") is not False:
+                  raise Hold("brand_name_or_status_mismatch")
+              networks = data.get("networksData")
+              if not isinstance(networks, dict):
+                  raise Hold("missing_network_data")
+              validate_twitter(networks)
+              for field, value in networks.items():
+                  if field != "twitterData" and value not in (None, ""):
+                      raise Hold("unexpected_additional_network", schema_evidence(networks))
+              return {"authenticated_brand_query":True, "exact_brand_verified":True,
+                      "exact_x_handle_verified":True, "structured_x_account_verified":True,
+                      "x_provider_user_id_format_valid":True,
+                      "x_provider_user_id_independently_pinned":False,
+                      "x_oauth2_reported_connected":True,
+                      "x_oauth2_token_validity_independently_verified":False,
+                      "no_other_connected_networks_reported":True,
+                      "owner_token_provider_brand_scoped":False,
+                      "legacy_provider_token_revocation_independently_verified":False,
+                      "post_creation_requests":0, "scheduled_post_requests":0,
+                      "publication_attempts":0,"production_clearance":False}
+          
+          def request(key, target, conn_factory=http.client.HTTPSConnection):
+              path = "/api/v2/settings/brands/" + str(target["brand_id"]) + "?" + urlencode({
+                  "userId":target["user_id"],"blogId":target["brand_id"]})
+              conn = conn_factory(HOST, timeout=15, context=ssl.create_default_context())
+              try:
+                  conn.request("GET", path, headers={"X-Mc-Auth":key,"Accept":"application/json","Content-Type":"application/json","Connection":"close"})
+                  response = conn.getresponse()
+                  return validate(response.status,response.read(MAX_BODY+1),target)
+              finally:
+                  conn.close()
+          
+          def validate_scope(status, raw, target):
+              if status != 200:
+                  raise Hold("scope_http_not_200")
+              if len(raw) > MAX_BODY:
+                  raise Hold("scope_response_too_large")
+              rows = parse_json(raw)
+              # Official guide specifies a list of brands with blogId. Unknown wrappers fail closed.
+              if type(rows) is not list or len(rows) > 1000:
+                  raise Hold("unexpected_scope_schema")
+              ids = set()
+              for row in rows:
+                  if type(row) is not dict:
+                      raise Hold("unexpected_scope_entry")
+                  ident = row.get("blogId")
+                  if type(ident) is not int or not 0 < ident < 2**31:
+                      raise Hold("invalid_scope_brand_id")
+                  if ident in ids:
+                      raise Hold("duplicate_scope_brand_id")
+                  ids.add(ident)
+              if target["brand_id"] not in ids:
+                  raise Hold("pinned_brand_absent_from_scope")
+              return {"scope_observation_complete":True,
+                      "exact_target_brand_present":True,
+                      "additional_accessible_brand_count":len(ids)-1,
+                      "provider_brand_only_scope_proven":False,
+                      "production_clearance":False}
+          
+          def request_scope(key,target,conn_factory=http.client.HTTPSConnection):
+              path = "/api/admin/simpleProfiles?" + urlencode({"userId":target["user_id"]})
+              conn = conn_factory(HOST, timeout=15, context=ssl.create_default_context())
+              try:
+                  conn.request("GET",path,headers={"X-Mc-Auth":key,"Accept":"application/json","Content-Type":"application/json","Connection":"close"})
+                  response = conn.getresponse()
+                  return validate_scope(response.status,response.read(MAX_BODY+1),target)
+              finally:
+                  conn.close()
+          
+          def main():
+              try:
+                  key,target = gate(os.environ)
+                  result = request(key,target)
+                  result.update(request_scope(key,target))
+                  result["status"] = "HOLD" if result["additional_accessible_brand_count"] else "OBSERVED_LIMITED"
+                  result["reason"] = "additional_brand_visibility" if result["additional_accessible_brand_count"] else "brand_scope_not_proven_by_list"
+                  result["github_run_id"] = os.environ["GITHUB_RUN_ID"]
+                  result["github_commit"] = os.environ["GITHUB_SHA"]
+                  print(json.dumps(result,sort_keys=True))
+              except Hold as exc:
+                  result = {"status":"HOLD","reason":str(exc),"production_clearance":False}
+                  if exc.evidence is not None:
+                      result["schema_evidence"] = exc.evidence
+                      result["github_run_id"] = os.environ["GITHUB_RUN_ID"]
+                      result["github_commit"] = os.environ["GITHUB_SHA"]
+                  print(json.dumps(result, sort_keys=True))
+                  return 1
+              except Exception:
+                  print('{"status":"HOLD","reason":"transport_or_runtime_error","production_clearance":false}')
+                  return 1
+              return 1 if result["status"] == "HOLD" else 0
+          
+          if __name__ == "__main__":
+              raise SystemExit(main())
+          ISM_SCOPE_DIAGNOSTIC
