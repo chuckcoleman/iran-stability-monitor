@@ -1,0 +1,198 @@
+name: ISM Firecrawl isolated public team attribution canary
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Confirm one standard-credit public canary; no research or publication
+        required: true
+        type: choice
+        options:
+          - one-public-credit-canary
+      expected_head:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ism-firecrawl-readonly-diagnostic
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'chuckcoleman/iran-stability-monitor' && github.repository_id == '1373559199' && github.actor_id == '25271226' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chuckcoleman' && github.run_attempt == 1 && inputs.mode == 'one-public-credit-canary' && github.sha == inputs.expected_head
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: ism-firecrawl-runner
+    permissions: {}
+    steps:
+      - name: One public-page canary with sanitized provider receipt
+        shell: bash
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ISM_FIRECRAWL_API_KEY: ${{ secrets.ISM_FIRECRAWL_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'ISM_SCOPE_DIAGNOSTIC'
+          """One standard-credit public example.com attribution canary; no production/research data or release."""
+          import hashlib
+          from datetime import datetime,timezone
+          import http.client
+          import json
+          import os
+          import re
+          import ssl
+          
+          HOST = "api.firecrawl.dev"
+          PATH = "/v2/team/credit-usage"
+          SCRAPE_PATH = "/v2/scrape"
+          MAX_BODY = 262144
+          
+          class Hold(Exception):
+              pass
+          
+          def reject_constant(value):
+              raise Hold("invalid_json_constant")
+          
+          def unique_pairs(pairs):
+              obj = {}
+              for key, val in pairs:
+                  if key in obj:
+                      raise Hold("duplicate_json_key")
+                  obj[key] = val
+              return obj
+          
+          def response_json(status,raw):
+              if status != 200:
+                  raise Hold("provider_http_not_200")
+              if len(raw) > MAX_BODY:
+                  raise Hold("response_too_large")
+              try:
+                  body = json.loads(raw,object_pairs_hook=unique_pairs,parse_constant=reject_constant)
+              except (ValueError,UnicodeError):
+                  raise Hold("invalid_provider_json") from None
+              if type(body) is not dict or body.get("success") is not True:
+                  raise Hold("provider_not_success")
+              return body
+          
+          def gate(env):
+              expected = env.get("EXPECTED_HEAD", "")
+              sha = env.get("GITHUB_SHA", "")
+              if not re.fullmatch(r"[0-9a-f]{40}", expected) or sha != expected:
+                  raise Hold("head_pin_mismatch")
+              if (env.get("GITHUB_REPOSITORY") != "chuckcoleman/iran-stability-monitor"
+                  or env.get("GITHUB_REF") != "refs/heads/main"
+                  or env.get("GITHUB_ACTOR") != "chuckcoleman"
+                  or env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                  or env.get("GITHUB_RUN_ATTEMPT") != "1"
+                  or env.get("RUN_MODE") != "one-public-credit-canary"):
+                  raise Hold("unexpected_native_context")
+              required_native = {
+                  "GITHUB_REPOSITORY_ID":"1373559199",
+                  "GITHUB_REPOSITORY_OWNER_ID":"25271226",
+                  "GITHUB_ACTOR_ID":"25271226",
+                  "GITHUB_TRIGGERING_ACTOR":"chuckcoleman",
+                  "RUNNER_ENVIRONMENT":"github-hosted",
+                  "GITHUB_WORKFLOW_REF":"chuckcoleman/iran-stability-monitor/.github/workflows/ism-firecrawl-team-canary.yml@refs/heads/main",
+                  "GITHUB_WORKFLOW_SHA":expected,
+              }
+              if any(env.get(k) != v for k,v in required_native.items()):
+                  raise Hold("unexpected_immutable_native_context")
+              if not re.fullmatch(r"[1-9][0-9]*", env.get("GITHUB_RUN_ID", "")):
+                  raise Hold("missing_run_identity")
+              if datetime.now(timezone.utc).strftime("%Y-%m-%d") != "2026-12-25":
+                  raise Hold("authorization_date_expired")
+              key = env.get("ISM_FIRECRAWL_API_KEY", "")
+              if not re.fullmatch(r"fc-[A-Za-z0-9_-]{16,256}", key):
+                  raise Hold("missing_or_malformed_key")
+              return key
+          
+          def validate_credit(status,raw):
+              body=response_json(status,raw)
+              data=body.get("data")
+              if type(data) is not dict:
+                  raise Hold("missing_credit_data")
+              plan,remaining=data.get("planCredits"),data.get("remainingCredits")
+              if type(plan) is not int or plan < 1 or type(remaining) is not int or remaining < 1:
+                  raise Hold("no_verified_available_credit")
+              return True
+          
+          def canary_url(run_id):
+              if type(run_id) is not str or re.fullmatch(r"[1-9][0-9]{0,19}",run_id) is None:
+                  raise Hold("invalid_run_id")
+              return "https://example.com/?ism-firecrawl-attribution="+run_id
+          
+          def validate_canary(status,raw,url):
+              body=response_json(status,raw)
+              data=body.get("data")
+              if type(data) is not dict or type(data.get("metadata")) is not dict:
+                  raise Hold("missing_canary_metadata")
+              meta=data["metadata"]
+              if meta.get("sourceURL") != url:
+                  raise Hold("canary_source_mismatch")
+              if "url" in meta and meta["url"] != url:
+                  raise Hold("canary_final_url_mismatch")
+              if type(meta.get("statusCode")) is not int or meta["statusCode"] != 200:
+                  raise Hold("canary_page_not_200")
+              ident=meta.get("scrapeId")
+              if type(ident) is not str or re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",ident) is None:
+                  raise Hold("missing_valid_canary_job_id")
+              credit=meta.get("creditsUsed")
+              if credit is not None and (type(credit) is not int or credit != 1):
+                  raise Hold("unexpected_canary_credit_charge")
+              return {"canary_job_id_sha256":hashlib.sha256(ident.encode()).hexdigest(),
+                      "canary_url_sha256":hashlib.sha256(url.encode()).hexdigest(),
+                      "reported_one_credit":credit==1, "credit_field_present":credit is not None}
+          
+          def preflight(key,conn_factory=http.client.HTTPSConnection):
+              conn=conn_factory(HOST,timeout=15,context=ssl.create_default_context())
+              try:
+                  conn.request("GET",PATH,headers={"Authorization":"Bearer "+key,
+                               "Accept":"application/json","Connection":"close"})
+                  response=conn.getresponse()
+                  return validate_credit(response.status,response.read(MAX_BODY+1))
+              finally:
+                  conn.close()
+          
+          def scrape_once(key,run_id,conn_factory=http.client.HTTPSConnection):
+              url=canary_url(run_id)
+              # Fixed public test page, basic proxy only, no AI/extraction/enhancement, no retries or redirect following.
+              payload=json.dumps({"url":url,"formats":["markdown"],"proxy":"basic","maxAge":0,
+                                  "storeInCache":False,"parsers":[],"timeout":15000,
+                                  "blockAds":True},separators=(",",":")).encode()
+              conn=conn_factory(HOST,timeout=25,context=ssl.create_default_context())
+              try:
+                  conn.request("POST",SCRAPE_PATH,body=payload,headers={"Authorization":"Bearer "+key,
+                               "Accept":"application/json","Content-Type":"application/json","Connection":"close"})
+                  response=conn.getresponse()
+                  return validate_canary(response.status,response.read(MAX_BODY+1),url)
+              finally:
+                  conn.close()
+          
+          def main():
+              attempted=0
+              result={"status":"HOLD","production_clearance":False,"provider_team_id_verified":False,
+                      "legacy_cross_team_denial_verified":False,"publication_attempts":0}
+              try:
+                  key=gate(os.environ)
+                  run_id=os.environ["GITHUB_RUN_ID"]
+                  canary_url(run_id)
+                  if preflight(key) is not True:
+                      raise Hold("credit_preflight_incomplete")
+                  attempted=1
+                  result.update(scrape_once(key,run_id))
+                  result["status"]="AWAITING_PROVIDER_LOG_CORRELATION"
+                  result["reason"]="canary_receipt_requires_independent_team_dashboard_match"
+              except Hold as exc:
+                  result["reason"]=str(exc)
+              except Exception:
+                  result["reason"]="transport_or_runtime_error_no_retry"
+              result.update({"canary_scrape_attempts":attempted,"research_requests":0,
+                             "github_run_id":os.environ.get("GITHUB_RUN_ID",""),
+                             "github_commit":os.environ.get("GITHUB_SHA","")})
+              print(json.dumps(result,sort_keys=True))
+              return 0 if result["status"]=="AWAITING_PROVIDER_LOG_CORRELATION" else 1
+          
+          if __name__=="__main__":
+              raise SystemExit(main())
+          ISM_SCOPE_DIAGNOSTIC
