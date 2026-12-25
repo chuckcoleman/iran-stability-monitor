@@ -1,0 +1,263 @@
+name: ISM Firecrawl isolated bidirectional public team boundary canary
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Confirm one hosted standard-credit public crawl canary; no research or publication
+        required: true
+        type: choice
+        options:
+          - one-hosted-cross-team-canary
+      expected_head:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ism-firecrawl-readonly-diagnostic
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'chuckcoleman/iran-stability-monitor' && github.repository_id == '1373559199' && github.actor_id == '25271226' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chuckcoleman' && github.run_attempt == 1 && inputs.mode == 'one-hosted-cross-team-canary' && github.sha == inputs.expected_head
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: ism-firecrawl-runner
+    permissions: {}
+    steps:
+      - name: One bounded public crawl and read-only team boundary test
+        shell: bash
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ISM_FIRECRAWL_API_KEY: ${{ secrets.ISM_FIRECRAWL_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'ISM_SCOPE_DIAGNOSTIC'
+          """Fixed two-team public crawl-status canary, hosted side only. No publication."""
+          import hashlib
+          from datetime import datetime,timezone
+          import http.client
+          import json
+          import os
+          import re
+          import ssl
+          import time
+          
+          HOST = "api.firecrawl.dev"
+          PATH = "/v2/team/credit-usage"
+          CRAWL_PATH = "/v2/crawl"
+          PERSONAL_JOB = "01a2aee8-3fc0-7265-b17e-bb25d3853841"
+          PERSONAL_URL = "https://example.com/?ism-cross-team-personal=c254555e80124d42b46c471b59c6ff66"
+          MAX_BODY = 262144
+          
+          class Hold(Exception):
+              pass
+          
+          def reject_constant(value):
+              raise Hold("invalid_json_constant")
+          
+          def unique_pairs(pairs):
+              obj = {}
+              for key, val in pairs:
+                  if key in obj:
+                      raise Hold("duplicate_json_key")
+                  obj[key] = val
+              return obj
+          
+          def response_json(status,raw):
+              if status != 200:
+                  raise Hold("provider_http_not_200")
+              if len(raw) > MAX_BODY:
+                  raise Hold("response_too_large")
+              try:
+                  body = json.loads(raw,object_pairs_hook=unique_pairs,parse_constant=reject_constant)
+              except (ValueError,UnicodeError):
+                  raise Hold("invalid_provider_json") from None
+              if type(body) is not dict or ("success" in body and body["success"] is not True):
+                  raise Hold("provider_not_success")
+              return body
+          
+          def gate(env):
+              expected = env.get("EXPECTED_HEAD", "")
+              sha = env.get("GITHUB_SHA", "")
+              if not re.fullmatch(r"[0-9a-f]{40}", expected) or sha != expected:
+                  raise Hold("head_pin_mismatch")
+              if (env.get("GITHUB_REPOSITORY") != "chuckcoleman/iran-stability-monitor"
+                  or env.get("GITHUB_REF") != "refs/heads/main"
+                  or env.get("GITHUB_ACTOR") != "chuckcoleman"
+                  or env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                  or env.get("GITHUB_RUN_ATTEMPT") != "1"
+                  or env.get("RUN_MODE") != "one-hosted-cross-team-canary"):
+                  raise Hold("unexpected_native_context")
+              required_native = {
+                  "GITHUB_REPOSITORY_ID":"1373559199",
+                  "GITHUB_REPOSITORY_OWNER_ID":"25271226",
+                  "GITHUB_ACTOR_ID":"25271226",
+                  "GITHUB_TRIGGERING_ACTOR":"chuckcoleman",
+                  "RUNNER_ENVIRONMENT":"github-hosted",
+                  "GITHUB_WORKFLOW_REF":"chuckcoleman/iran-stability-monitor/.github/workflows/ism-firecrawl-cross-team-canary.yml@refs/heads/main",
+                  "GITHUB_WORKFLOW_SHA":expected,
+              }
+              if any(env.get(k) != v for k,v in required_native.items()):
+                  raise Hold("unexpected_immutable_native_context")
+              if not re.fullmatch(r"[1-9][0-9]*", env.get("GITHUB_RUN_ID", "")):
+                  raise Hold("missing_run_identity")
+              if datetime.now(timezone.utc).strftime("%Y-%m-%d") != "2026-12-25":
+                  raise Hold("authorization_date_expired")
+              key = env.get("ISM_FIRECRAWL_API_KEY", "")
+              if not re.fullmatch(r"fc-[A-Za-z0-9_-]{16,256}", key):
+                  raise Hold("missing_or_malformed_key")
+              return key
+          
+          def validate_credit(status,raw):
+              body=response_json(status,raw)
+              if body.get("success") is not True:
+                  raise Hold("credit_response_not_success")
+              data=body.get("data")
+              if type(data) is not dict:
+                  raise Hold("missing_credit_data")
+              plan,remaining=data.get("planCredits"),data.get("remainingCredits")
+              if type(plan) is not int or plan < 1 or type(remaining) is not int or remaining < 1:
+                  raise Hold("no_verified_available_credit")
+              return True
+          
+          
+          def clean_id(value):
+              if type(value) is not str or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",value):
+                  raise Hold("invalid_job_pin")
+              return value
+          
+          def validate_pin():
+              clean_id(PERSONAL_JOB)
+              if not re.fullmatch(r"https://example\.com/\?ism-cross-team-personal=[0-9a-f]{32}",PERSONAL_URL):
+                  raise Hold("invalid_personal_url_pin")
+          
+          def canary_url(run_id):
+              if type(run_id) is not str or not re.fullmatch(r"[1-9][0-9]{0,19}",run_id):
+                  raise Hold("invalid_run_id")
+              return "https://example.com/?ism-cross-team-hosted="+run_id
+          
+          def request(key,method,path,payload=None,conn_factory=http.client.HTTPSConnection):
+              if (method,path) not in {("GET",PATH),("POST",CRAWL_PATH)}:
+                  if method!="GET" or not path.startswith(CRAWL_PATH+"/"):
+                      raise Hold("forbidden_route")
+                  clean_id(path[len(CRAWL_PATH)+1:])
+              if (method=="GET" and payload is not None) or (method=="POST" and payload is None):
+                  raise Hold("invalid_request_body")
+              conn=conn_factory(HOST,timeout=12,context=ssl.create_default_context())
+              try:
+                  headers={"Authorization":"Bearer "+key,"Accept":"application/json","Connection":"close"}
+                  body=None
+                  if payload is not None:
+                      headers["Content-Type"]="application/json"
+                      body=json.dumps(payload,separators=(",",":")).encode()
+                  conn.request(method,path,body=body,headers=headers)
+                  resp=conn.getresponse()
+                  return resp.status,resp.read(MAX_BODY+1)
+              finally:
+                  conn.close()
+          
+          def bounded_payload(url):
+              return {"url":url,"limit":1,"maxDiscoveryDepth":0,"sitemap":"skip",
+                      "allowExternalLinks":False,"allowSubdomains":False,"crawlEntireDomain":False,
+                      "ignoreQueryParameters":False,"maxConcurrency":1,"zeroDataRetention":False,
+                      "scrapeOptions":{"formats":["markdown"],"proxy":"basic","maxAge":0,
+                                       "storeInCache":False,"parsers":[],"timeout":15000}}
+          
+          def start_once(key,url):
+              status,raw=request(key,"POST",CRAWL_PATH,bounded_payload(url))
+              body=response_json(status,raw)
+              if body.get("success") is not True:
+                  raise Hold("crawl_start_not_success")
+              ident=clean_id(body.get("id"))
+              if ident==PERSONAL_JOB:
+                  raise Hold("identical_team_job_ids")
+              return ident
+          
+          def status_path(ident):
+              return CRAWL_PATH+"/"+clean_id(ident)
+          
+          def require_completed(status,raw,url,now):
+              body=response_json(status,raw)
+              state=body.get("status")
+              if state=="scraping":
+                  return False
+              if state!="completed" or any(type(body.get(k)) is not int or body[k]!=1 for k in ("total","completed","creditsUsed")):
+                  raise Hold("unexpected_crawl_state_or_credit_count")
+              if body.get("next") not in (None,""):
+                  raise Hold("unexpected_pagination")
+              data=body.get("data")
+              if type(data) is not list or len(data)!=1 or type(data[0]) is not dict:
+                  raise Hold("unexpected_canary_document_count")
+              meta=data[0].get("metadata")
+              if type(meta) is not dict or meta.get("sourceURL")!=url or meta.get("url",url)!=url:
+                  raise Hold("canary_source_mismatch")
+              if type(meta.get("statusCode")) is not int or meta["statusCode"]!=200:
+                  raise Hold("canary_page_not_200")
+              expiry=body.get("expiresAt")
+              if type(expiry) is not str:
+                  raise Hold("missing_expiry")
+              try:
+                  expiry=datetime.fromisoformat(expiry.replace("Z","+00:00"))
+                  if expiry.tzinfo is None or (expiry-now).total_seconds()<600:
+                      raise Hold("insufficient_status_retention")
+              except (TypeError,ValueError):
+                  raise Hold("invalid_expiry") from None
+              return True
+          
+          def wait_own(key,ident,url):
+              for i in range(8):
+                  if i:
+                      time.sleep(4)
+                  if require_completed(*request(key,"GET",status_path(ident)),url,datetime.now(timezone.utc)):
+                      return True
+              raise Hold("bounded_status_wait_expired")
+          
+          def denied(status,raw):
+              # Only explicit provider 403 or 404, with separately verified live positive controls.
+              # Never accept auth/rate/network errors or report arbitrary response bodies.
+              return status in (403,404) and 0<len(raw)<=MAX_BODY
+          
+          def run(env):
+              result={"status":"HOLD","production_clearance":False,"publication_attempts":0,
+                      "research_requests":0,"hosted_crawl_attempts":0,"hosted_own_control_before":False,
+                      "hosted_own_control_after":False,"hosted_to_personal_denied":False,
+                      "personal_to_hosted_verified":False}
+              try:
+                  key=gate(env)
+                  validate_pin()
+                  url=canary_url(env["GITHUB_RUN_ID"])
+                  if validate_credit(*request(key,"GET",PATH)) is not True:
+                      raise Hold("credit_preflight_incomplete")
+                  result["hosted_crawl_attempts"]=1
+                  ident=start_once(key,url)
+                  result["hosted_job_id_sha256"]=hashlib.sha256(ident.encode()).hexdigest()
+                  result["hosted_url_sha256"]=hashlib.sha256(url.encode()).hexdigest()
+                  result["personal_job_id_sha256"]=hashlib.sha256(PERSONAL_JOB.encode()).hexdigest()
+                  if not wait_own(key,ident,url):
+                      raise Hold("own_control_not_completed")
+                  result["hosted_own_control_before"]=True
+                  status,raw=request(key,"GET",status_path(PERSONAL_JOB))
+                  result["cross_team_http_status"]=status
+                  result["hosted_to_personal_denied"]=denied(status,raw)
+                  status2,raw2=request(key,"GET",status_path(ident))
+                  if require_completed(status2,raw2,url,datetime.now(timezone.utc)) is not True:
+                      raise Hold("own_control_not_retained")
+                  result["hosted_own_control_after"]=True
+                  if not result["hosted_to_personal_denied"]:
+                      raise Hold("cross_team_rejection_not_proven")
+                  result["status"]="AWAITING_PERSONAL_RECIPROCAL_AND_PROVIDER_CORRELATION"
+                  result["reason"]="hosted_side_test_complete_not_final_certification"
+              except Hold as e:
+                  result["reason"]=str(e)
+              except Exception:
+                  result["reason"]="runtime_or_provider_transport_error_no_retry"
+              result.update({"github_run_id":env.get("GITHUB_RUN_ID",""),"github_commit":env.get("GITHUB_SHA","")})
+              return result
+          
+          if __name__=="__main__":
+              receipt=run(os.environ)
+              print(json.dumps(receipt,sort_keys=True))
+              raise SystemExit(0 if receipt["status"]=="AWAITING_PERSONAL_RECIPROCAL_AND_PROVIDER_CORRELATION" else 1)
+          ISM_SCOPE_DIAGNOSTIC
