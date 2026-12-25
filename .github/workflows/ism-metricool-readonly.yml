@@ -44,18 +44,77 @@ jobs:
           import re
           import ssl
           from urllib.parse import urlencode
-
+          
           HOST = "app.metricool.com"
           MAX_BODY = 262144
           BRAND_NAME = "Iran Stability Monitor"
           X_HANDLE = "IranStabilityMo"
-
+          
           class Hold(Exception):
-              pass
-
+              def __init__(self, reason, evidence=None):
+                  super().__init__(reason)
+                  self.evidence = evidence
+          
+          # These classifiers are evidence only, never alternative acceptance rules.
+          def exact_ascii_handle(value):
+              return isinstance(value, str) and re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value) is not None and value.removeprefix("@").casefold() == X_HANDLE.casefold()
+          
+          def handle_class(value):
+              if value is None:
+                  return "null"
+              if isinstance(value, str):
+                  if value == "":
+                      return "empty"
+                  if exact_ascii_handle(value):
+                      return "exact_handle"
+                  if value.removeprefix("@").casefold() == X_HANDLE.casefold():
+                      return "non_ascii_fold_equivalent"
+                  if exact_ascii_handle(value.strip()):
+                      return "whitespace_padded_expected_handle"
+                  if re.fullmatch(r"https://(?:x\.com|twitter\.com)/" + re.escape(X_HANDLE) + r"/?", value, re.ASCII | re.IGNORECASE):
+                      return "exact_expected_profile_url"
+                  if re.fullmatch(r"[0-9]+", value):
+                      return "decimal_string"
+                  if re.fullmatch(r"@?[A-Za-z0-9_]{1,15}", value):
+                      return "different_handle_like_string"
+                  if X_HANDLE.casefold() in value.casefold():
+                      return "other_string_containing_expected_handle"
+                  return "other_string"
+              if type(value) is dict:
+                  return "object"
+              if type(value) is list:
+                  return "array"
+              if type(value) is bool:
+                  return "boolean"
+              if type(value) in (int, float):
+                  return "number"
+              return "other_type"
+          
+          def field_evidence(networks, field):
+              if field not in networks:
+                  return {"classification":"absent"}
+              value = networks[field]
+              result = {"classification":handle_class(value)}
+              if type(value) is dict:
+                  # Fixed allowlist and classifications only: no provider field values or arbitrary keys.
+                  for key in ("username", "screenName", "handle", "profileURL"):
+                      if key in value:
+                          result[key + "_classification"] = handle_class(value[key])
+                  result["provider_user_id_present"] = isinstance(value.get("providerUserId"), str) and bool(value["providerUserId"])
+                  result["documented_oauth2_flag_present"] = type(value.get("hasOAuth2Token")) is bool
+              return result
+          
+          def schema_evidence(networks):
+              return {"schema_probe_version":2,
+                      "twitterData":field_evidence(networks, "twitterData"),
+                      "xData":field_evidence(networks, "xData"),
+                      "nonempty_other_network_count":sum(k != "twitterData" and v not in (None, "") for k,v in networks.items()),
+                      "exact_brand_verified_before_network_check":True,
+                      "schema_evidence_does_not_authorize_publication":True}
+          
           def reject_constant(value):
               raise Hold("invalid_json_constant")
-
+          
           def unique_pairs(pairs):
               obj = {}
               for key, val in pairs:
@@ -63,13 +122,13 @@ jobs:
                       raise Hold("duplicate_json_key")
                   obj[key] = val
               return obj
-
+          
           def parse_json(raw):
               try:
                   return json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
               except (ValueError, UnicodeError):
                   raise Hold("invalid_json") from None
-
+          
           def identity(raw, expected_sha):
               obj = parse_json(raw)
               if not isinstance(obj, dict) or set(obj) != {"user_id", "brand_id", "brand_name", "x_handle"}:
@@ -82,7 +141,7 @@ jobs:
               if not re.fullmatch(r"[0-9a-f]{64}", expected_sha) or actual != expected_sha:
                   raise Hold("identity_pin_mismatch")
               return obj
-
+          
           def gate(env):
               expected, sha = env.get("EXPECTED_HEAD", ""), env.get("GITHUB_SHA", "")
               if not re.fullmatch(r"[0-9a-f]{40}", expected) or sha != expected:
@@ -111,7 +170,7 @@ jobs:
                   raise Hold("missing_or_malformed_token")
               target = identity(env.get("ISM_METRICOOL_IDENTITY", ""), env.get("EXPECTED_IDENTITY_SHA256", ""))
               return key, target
-
+          
           def validate(status, raw, target):
               if status != 200:
                   raise Hold("provider_http_not_200")
@@ -134,17 +193,17 @@ jobs:
               if not isinstance(networks, dict):
                   raise Hold("missing_network_data")
               handle = networks.get("twitterData")
-              if not isinstance(handle, str) or handle.removeprefix("@").casefold() != X_HANDLE.casefold():
-                  raise Hold("x_handle_not_independently_verified")
+              if not exact_ascii_handle(handle):
+                  raise Hold("x_handle_not_independently_verified", schema_evidence(networks))
               for field, value in networks.items():
                   if field != "twitterData" and value not in (None, ""):
-                      raise Hold("unexpected_additional_network")
+                      raise Hold("unexpected_additional_network", schema_evidence(networks))
               return {"authenticated_brand_query":True, "exact_brand_verified":True,
                       "exact_x_handle_verified":True, "owner_token_provider_brand_scoped":False,
                       "legacy_provider_token_revocation_independently_verified":False,
                       "post_creation_requests":0, "scheduled_post_requests":0,
                       "publication_attempts":0,"production_clearance":False}
-
+          
           def request(key, target, conn_factory=http.client.HTTPSConnection):
               path = "/api/v2/settings/brands/" + str(target["brand_id"]) + "?" + urlencode({
                   "userId":target["user_id"],"blogId":target["brand_id"]})
@@ -155,7 +214,7 @@ jobs:
                   return validate(response.status,response.read(MAX_BODY+1),target)
               finally:
                   conn.close()
-
+          
           def main():
               try:
                   key,target = gate(os.environ)
@@ -164,13 +223,18 @@ jobs:
                   result["github_commit"] = os.environ["GITHUB_SHA"]
                   print(json.dumps(result,sort_keys=True))
               except Hold as exc:
-                  print(json.dumps({"status":"HOLD","reason":str(exc),"production_clearance":False}))
+                  result = {"status":"HOLD","reason":str(exc),"production_clearance":False}
+                  if exc.evidence is not None:
+                      result["schema_evidence"] = exc.evidence
+                      result["github_run_id"] = os.environ["GITHUB_RUN_ID"]
+                      result["github_commit"] = os.environ["GITHUB_SHA"]
+                  print(json.dumps(result, sort_keys=True))
                   return 1
               except Exception:
                   print('{"status":"HOLD","reason":"transport_or_runtime_error","production_clearance":false}')
                   return 1
               return 0
-
+          
           if __name__ == "__main__":
               raise SystemExit(main())
           ISM_METRICOOL_READONLY
