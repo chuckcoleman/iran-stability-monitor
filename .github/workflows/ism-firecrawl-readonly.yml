@@ -1,0 +1,146 @@
+name: ISM isolated Firecrawl read-only diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Confirm no research or publication
+        required: true
+        type: choice
+        options:
+          - read-only-credit-check
+      expected_head:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ism-firecrawl-readonly-diagnostic
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'chuckcoleman/iran-stability-monitor' && github.repository_id == '1373559199' && github.actor_id == '25271226' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chuckcoleman' && github.run_attempt == 1 && inputs.mode == 'read-only-credit-check' && github.sha == inputs.expected_head
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: ism-firecrawl-runner
+    permissions: {}
+    steps:
+      - name: Verify isolated credit pool without research or publication
+        shell: bash
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ISM_FIRECRAWL_API_KEY: ${{ secrets.ISM_FIRECRAWL_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'ISM_FIRECRAWL_READONLY'
+          """One authenticated read-only request. No fallback, writes, or production release."""
+          import http.client
+          import json
+          import os
+          import re
+          import ssl
+
+          HOST = "api.firecrawl.dev"
+          PATH = "/v2/team/credit-usage"
+          MAX_BODY = 16384
+          EXPECTED_PLAN = 1000
+
+          class Hold(Exception):
+              pass
+
+          def reject_constant(value):
+              raise Hold("invalid_json_constant")
+
+          def unique_pairs(pairs):
+              obj = {}
+              for key, val in pairs:
+                  if key in obj:
+                      raise Hold("duplicate_json_key")
+                  obj[key] = val
+              return obj
+
+          def validate(status, raw):
+              if status != 200:
+                  raise Hold("provider_http_not_200")
+              if len(raw) > MAX_BODY:
+                  raise Hold("response_too_large")
+              try:
+                  body = json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+              except (ValueError, UnicodeError):
+                  raise Hold("invalid_provider_json") from None
+              if not isinstance(body, dict) or body.get("success") is not True:
+                  raise Hold("provider_not_success")
+              data = body.get("data")
+              if not isinstance(data, dict):
+                  raise Hold("missing_credit_data")
+              plan, remaining = data.get("planCredits"), data.get("remainingCredits")
+              if type(plan) is not int or plan != EXPECTED_PLAN:
+                  raise Hold("unexpected_plan")
+              if type(remaining) is not int or not 0 < remaining <= EXPECTED_PLAN:
+                  raise Hold("unexpected_or_exhausted_balance")
+              return {"authenticated_credit_query": True, "plan_credits": plan,
+                      "remaining_credits": remaining, "provider_team_id_verified": False,
+                      "legacy_cross_team_denial_verified": False,
+                      "production_clearance": False, "research_requests": 0,
+                      "publication_attempts": 0}
+
+          def gate(env):
+              expected = env.get("EXPECTED_HEAD", "")
+              sha = env.get("GITHUB_SHA", "")
+              if not re.fullmatch(r"[0-9a-f]{40}", expected) or sha != expected:
+                  raise Hold("head_pin_mismatch")
+              if (env.get("GITHUB_REPOSITORY") != "chuckcoleman/iran-stability-monitor"
+                  or env.get("GITHUB_REF") != "refs/heads/main"
+                  or env.get("GITHUB_ACTOR") != "chuckcoleman"
+                  or env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                  or env.get("GITHUB_RUN_ATTEMPT") != "1"
+                  or env.get("RUN_MODE") != "read-only-credit-check"):
+                  raise Hold("unexpected_native_context")
+              required_native = {
+                  "GITHUB_REPOSITORY_ID":"1373559199",
+                  "GITHUB_REPOSITORY_OWNER_ID":"25271226",
+                  "GITHUB_ACTOR_ID":"25271226",
+                  "GITHUB_TRIGGERING_ACTOR":"chuckcoleman",
+                  "RUNNER_ENVIRONMENT":"github-hosted",
+                  "GITHUB_WORKFLOW_REF":"chuckcoleman/iran-stability-monitor/.github/workflows/ism-firecrawl-readonly.yml@refs/heads/main",
+                  "GITHUB_WORKFLOW_SHA":expected,
+              }
+              if any(env.get(k) != v for k,v in required_native.items()):
+                  raise Hold("unexpected_immutable_native_context")
+              if not re.fullmatch(r"[1-9][0-9]*", env.get("GITHUB_RUN_ID", "")):
+                  raise Hold("missing_run_identity")
+              key = env.get("ISM_FIRECRAWL_API_KEY", "")
+              if not re.fullmatch(r"fc-[A-Za-z0-9_-]{16,256}", key):
+                  raise Hold("missing_or_malformed_key")
+              return key
+
+          def request(key, conn_factory=http.client.HTTPSConnection):
+              # Fixed TLS destination and one GET. No redirects, proxies, retries, or fallback.
+              conn = conn_factory(HOST, timeout=15, context=ssl.create_default_context())
+              try:
+                  conn.request("GET", PATH, headers={"Authorization": "Bearer " + key,
+                             "Accept": "application/json", "Connection": "close"})
+                  response = conn.getresponse()
+                  return validate(response.status, response.read(MAX_BODY + 1))
+              finally:
+                  conn.close()
+
+          def main():
+              try:
+                  result = request(gate(os.environ))
+                  result["github_run_id"] = os.environ["GITHUB_RUN_ID"]
+                  result["github_commit"] = os.environ["GITHUB_SHA"]
+                  print(json.dumps(result, sort_keys=True))
+              except Hold as exc:
+                  print(json.dumps({"status":"HOLD","reason":str(exc),"production_clearance":False}))
+                  return 1
+              except Exception:
+                  # Never log provider error bodies, exception text, or auth headers.
+                  print('{"status":"HOLD","reason":"transport_or_runtime_error","production_clearance":false}')
+                  return 1
+              return 0
+
+          if __name__ == "__main__":
+              raise SystemExit(main())
+          ISM_FIRECRAWL_READONLY
