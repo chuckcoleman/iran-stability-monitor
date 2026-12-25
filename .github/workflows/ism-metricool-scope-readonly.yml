@@ -248,22 +248,33 @@ jobs:
               finally:
                   conn.close()
           
+          def scope_value_type(v):
+              return {str:"string",int:"integer",bool:"boolean",float:"number",type(None):"null",
+                      list:"array",dict:"object"}.get(type(v),"other")
+          
           def validate_scope(status, raw, target):
               if status != 200:
                   raise Hold("scope_http_not_200")
               if len(raw) > MAX_BODY:
                   raise Hold("scope_response_too_large")
               rows = parse_json(raw)
-              # Official guide specifies a list of brands with blogId. Unknown wrappers fail closed.
+              # Vendor OpenAPI: simpleProfiles returns PublicBlog[], PublicBlog.id is int32.
               if type(rows) is not list or len(rows) > 1000:
                   raise Hold("unexpected_scope_schema")
               ids = set()
               for row in rows:
                   if type(row) is not dict:
                       raise Hold("unexpected_scope_entry")
-                  ident = row.get("blogId")
+                  ident = row.get("id")
                   if type(ident) is not int or not 0 < ident < 2**31:
-                      raise Hold("invalid_scope_brand_id")
+                      raise Hold("invalid_scope_publicblog_id",{"id_field_present":"id" in row,
+                          "id_field_type":scope_value_type(ident),"blog_id_field_present":"blogId" in row})
+                  if "blogId" in row and (type(row["blogId"]) is not int or row["blogId"] != ident):
+                      raise Hold("conflicting_scope_id_alias")
+                  if ident == target["brand_id"]:
+                      for field in ("userId","ownerUserId"):
+                          if field in row and (type(row[field]) is not int or row[field] != target["user_id"]):
+                              raise Hold("scope_pinned_brand_owner_conflict")
                   if ident in ids:
                       raise Hold("duplicate_scope_brand_id")
                   ids.add(ident)
@@ -271,6 +282,7 @@ jobs:
                   raise Hold("pinned_brand_absent_from_scope")
               return {"scope_observation_complete":True,
                       "exact_target_brand_present":True,
+                      "scope_schema":"PublicBlog.id:int32",
                       "additional_accessible_brand_count":len(ids)-1,
                       "provider_brand_only_scope_proven":False,
                       "production_clearance":False}
