@@ -1,0 +1,192 @@
+name: ISM Firecrawl isolated team diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Confirm no research or publication
+        required: true
+        type: choice
+        options:
+          - read-only-team-check
+      expected_head:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: ism-firecrawl-readonly-diagnostic
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'chuckcoleman/iran-stability-monitor' && github.repository_id == '1373559199' && github.actor_id == '25271226' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chuckcoleman' && github.run_attempt == 1 && inputs.mode == 'read-only-team-check' && github.sha == inputs.expected_head
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: ism-firecrawl-runner
+    permissions: {}
+    steps:
+      - name: Verify team metadata without initiating crawls
+        shell: bash
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          ISM_FIRECRAWL_API_KEY: ${{ secrets.ISM_FIRECRAWL_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'ISM_SCOPE_DIAGNOSTIC'
+          """Read-only Firecrawl team corroboration; no crawl initiation, no writes, no release."""
+          import hashlib
+          import http.client
+          import json
+          import os
+          import re
+          import ssl
+          
+          HOST = "api.firecrawl.dev"
+          PATH = "/v2/crawl/active"
+          HISTORY = "/v2/team/credit-usage/historical?byApiKey=true"
+          MAX_BODY = 262144
+          HOSTED_TEAM = "b318633f880a447b7556604228c0bc7ad3fb437f470b23e74fdeff68dda4ed98"
+          LEGACY_TEAM = "6110e5eb4f71304139aab031989dd3106bf83c481f5f83b61c38a2cc33a59bc0"
+          HOSTED_KEY_NAME = "f1f921289db523efee04daa1cb104088037ae96eddae41f6109ce4679ac446ce"
+          LEGACY_KEY_NAME = "3685b6856deeb19a30a300eed245ace2c68e9f0e76b7a034dc9796b6e3dad81a"
+          
+          class Hold(Exception):
+              pass
+          
+          def reject_constant(value):
+              raise Hold("invalid_json_constant")
+          
+          def unique_pairs(pairs):
+              obj = {}
+              for key, val in pairs:
+                  if key in obj:
+                      raise Hold("duplicate_json_key")
+                  obj[key] = val
+              return obj
+          
+          def response_json(status,raw):
+              if status != 200:
+                  raise Hold("provider_http_not_200")
+              if len(raw) > MAX_BODY:
+                  raise Hold("response_too_large")
+              try:
+                  body = json.loads(raw,object_pairs_hook=unique_pairs,parse_constant=reject_constant)
+              except (ValueError,UnicodeError):
+                  raise Hold("invalid_provider_json") from None
+              if type(body) is not dict or body.get("success") is not True:
+                  raise Hold("provider_not_success")
+              return body
+          
+          def validate_active(status,raw):
+              body=response_json(status,raw)
+              rows=body.get("crawls")
+              if type(rows) is not list or len(rows)>1000:
+                  raise Hold("unexpected_active_crawl_schema")
+              teams=set()
+              ids=set()
+              for row in rows:
+                  if type(row) is not dict or type(row.get("teamId")) is not str or not row["teamId"]:
+                      raise Hold("missing_active_team_id")
+                  ident=row.get("id")
+                  if type(ident) is not str or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",ident) or ident in ids:
+                      raise Hold("invalid_active_crawl_id")
+                  ids.add(ident)
+                  teams.add(hashlib.sha256(row["teamId"].encode()).hexdigest())
+              return {"active_crawl_count":len(rows),
+                      "hosted_team_id_observed":teams=={HOSTED_TEAM},
+                      "unexpected_team_id_observed":bool(teams-{HOSTED_TEAM}),
+                      "legacy_team_id_observed":LEGACY_TEAM in teams}
+          
+          def validate_history(status,raw):
+              body=response_json(status,raw)
+              rows=body.get("periods")
+              if type(rows) is not list or len(rows)>1000:
+                  raise Hold("unexpected_history_schema")
+              keys=set()
+              for row in rows:
+                  if type(row) is not dict or type(row.get("apiKey")) is not str or not row["apiKey"]:
+                      raise Hold("missing_history_key_name")
+                  if type(row.get("totalCredits")) is not int or row["totalCredits"]<0:
+                      raise Hold("invalid_usage_history")
+                  keys.add(hashlib.sha256(row["apiKey"].encode()).hexdigest())
+              return {"historical_rows":len(rows),
+                      "hosted_key_name_observed":HOSTED_KEY_NAME in keys,
+                      "legacy_key_name_observed":LEGACY_KEY_NAME in keys,
+                      "other_key_name_count":len(keys-{HOSTED_KEY_NAME,LEGACY_KEY_NAME})}
+          
+          def gate(env):
+              expected = env.get("EXPECTED_HEAD", "")
+              sha = env.get("GITHUB_SHA", "")
+              if not re.fullmatch(r"[0-9a-f]{40}", expected) or sha != expected:
+                  raise Hold("head_pin_mismatch")
+              if (env.get("GITHUB_REPOSITORY") != "chuckcoleman/iran-stability-monitor"
+                  or env.get("GITHUB_REF") != "refs/heads/main"
+                  or env.get("GITHUB_ACTOR") != "chuckcoleman"
+                  or env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+                  or env.get("GITHUB_RUN_ATTEMPT") != "1"
+                  or env.get("RUN_MODE") != "read-only-team-check"):
+                  raise Hold("unexpected_native_context")
+              required_native = {
+                  "GITHUB_REPOSITORY_ID":"1373559199",
+                  "GITHUB_REPOSITORY_OWNER_ID":"25271226",
+                  "GITHUB_ACTOR_ID":"25271226",
+                  "GITHUB_TRIGGERING_ACTOR":"chuckcoleman",
+                  "RUNNER_ENVIRONMENT":"github-hosted",
+                  "GITHUB_WORKFLOW_REF":"chuckcoleman/iran-stability-monitor/.github/workflows/ism-firecrawl-team-readonly.yml@refs/heads/main",
+                  "GITHUB_WORKFLOW_SHA":expected,
+              }
+              if any(env.get(k) != v for k,v in required_native.items()):
+                  raise Hold("unexpected_immutable_native_context")
+              if not re.fullmatch(r"[1-9][0-9]*", env.get("GITHUB_RUN_ID", "")):
+                  raise Hold("missing_run_identity")
+              key = env.get("ISM_FIRECRAWL_API_KEY", "")
+              if not re.fullmatch(r"fc-[A-Za-z0-9_-]{16,256}", key):
+                  raise Hold("missing_or_malformed_key")
+              return key
+          
+          def request(key, path, validator, conn_factory=http.client.HTTPSConnection):
+              # Fixed TLS destination and one GET. No redirects, proxies, retries, or fallback.
+              conn = conn_factory(HOST, timeout=15, context=ssl.create_default_context())
+              try:
+                  conn.request("GET", path, headers={"Authorization": "Bearer " + key,
+                             "Accept": "application/json", "Connection": "close"})
+                  response = conn.getresponse()
+                  return validator(response.status, response.read(MAX_BODY + 1))
+              finally:
+                  conn.close()
+          
+          def main():
+              try:
+                  key=gate(os.environ)
+                  result=request(key,PATH,validate_active)
+                  result.update(request(key,HISTORY,validate_history))
+                  result.update({
+                                 "credential_fingerprint_independently_verified":False,
+                                 "legacy_cross_team_denial_verified":False,
+                                 "production_clearance":False,"research_requests":0,
+                                 "publication_attempts":0})
+                  if result["unexpected_team_id_observed"] or result["legacy_key_name_observed"]:
+                      result["status"]="HOLD"
+                      result["reason"]="unexpected_team_or_legacy_key_evidence"
+                  elif not result["hosted_team_id_observed"]:
+                      result["status"]="HOLD"
+                      result["reason"]="no_hosted_team_id_observed"
+                  else:
+                      result["status"]="OBSERVED_LIMITED"
+                      result["reason"]="team_id_observed_cross_team_denial_not_tested"
+                  result["github_run_id"] = os.environ["GITHUB_RUN_ID"]
+                  result["github_commit"] = os.environ["GITHUB_SHA"]
+                  print(json.dumps(result, sort_keys=True))
+              except Hold as exc:
+                  print(json.dumps({"status":"HOLD","reason":str(exc),"production_clearance":False}))
+                  return 1
+              except Exception:
+                  # Never log provider error bodies, exception text, or auth headers.
+                  print('{"status":"HOLD","reason":"transport_or_runtime_error","production_clearance":false}')
+                  return 1
+              return 1 if result["status"] == "HOLD" else 0
+          
+          if __name__ == "__main__":
+              raise SystemExit(main())
+          ISM_SCOPE_DIAGNOSTIC
